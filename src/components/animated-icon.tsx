@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { Dimensions, StyleSheet, View } from 'react-native';
 import Animated, { Easing, Keyframe } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
+import { Ionicons } from '@expo/vector-icons';
+import { C } from '@/components/utber-ui';
 
 const INITIAL_SCALE_FACTOR = Dimensions.get('screen').height / 90;
 const DURATION = 600;
@@ -33,7 +35,7 @@ export function AnimatedSplashOverlay() {
     },
   });
 
-  const image = <Image style={styles.image} source={require('@/assets/images/expo-logo.png')} />;
+  const image = <View style={styles.busLogo}><Ionicons name="bus" size={42} color={C.navy} /></View>;
 
   return animate ? (
     <Animated.View
@@ -133,16 +135,23 @@ const styles = StyleSheet.create({
   },
   background: {
     borderRadius: 40,
-    experimental_backgroundImage: `linear-gradient(180deg, #3C9FFE, #0274DF)`,
+    backgroundColor: C.lime,
+    experimental_backgroundImage: `linear-gradient(180deg, ${C.lime}, ${C.mint})`,
     width: 128,
     height: 128,
     position: 'absolute',
   },
   splashOverlay: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: '#208AEF',
+    backgroundColor: C.canvas,
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 1000,
+  },
+  busLogo: {
+    width: 76,
+    height: 71,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

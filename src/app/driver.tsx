@@ -1,477 +1,199 @@
 import { Ionicons } from "@expo/vector-icons";
+import * as Location from "expo-location";
 import { router } from "expo-router";
 import React from "react";
-import {
-    Alert,
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    View,
-} from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-
-const colors = {
-  bg: "#F8F6F4",
-  card: "#FFFFFF",
-  white: "#FFFFFF",
-  ink: "#241F20",
-  muted: "#867B7A",
-  line: "#E8E1DE",
-  wine: "#722F37",
-  dark: "#4F2027",
-  soft: "#F4E8E7",
-  teal: "#287C75",
-  tealSoft: "#E6F1EF",
-  orange: "#BD7446",
-};
+import { ActivityIndicator, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { AppScaffold, C, Card, LabelPill, PageHeading, RouteMark, TopBar } from "@/components/utber-ui";
+import { routes, useTransit } from "@/services/transit-context";
 
 export default function DriverScreen() {
-  const [active, setActive] = React.useState(false);
-  return (
-    <SafeAreaView style={styles.safe}>
-      <ScrollView
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-      >
-        <View style={styles.header}>
-          <View>
-            <Text style={styles.eyebrow}>MODO CHOFER</Text>
-            <Text style={styles.title}>Hola, Carlos</Text>
-          </View>
-          <Pressable
-            onPress={() => router.push("/login")}
-            style={styles.avatar}
-          >
-            <Text style={styles.avatarText}>C</Text>
-          </Pressable>
-        </View>
-        <View style={[styles.status, active ? styles.statusActive : null]}>
-          <View
-            style={[styles.statusIcon, active ? styles.statusIconActive : null]}
-          >
-            <Ionicons
-              color={active ? "#FFFFFF" : colors.wine}
-              name={active ? "navigate" : "pause-outline"}
-              size={20}
-            />
-          </View>
-          <View style={styles.flex}>
-            <Text style={styles.statusTitle}>
-              {active ? "Recorrido activo" : "GPS en pausa"}
-            </Text>
-            <Text style={styles.statusText}>
-              {active
-                ? "Tu ubicación se está compartiendo"
-                : "Inicia cuando estés listo para salir"}
-            </Text>
-          </View>
-          <View style={[styles.signal, active ? styles.signalActive : null]}>
-            <View />
-            <View />
-            <View />
-          </View>
-        </View>
-        <Text style={styles.section}>TU RECORRIDO</Text>
-        <View style={styles.routeCard}>
-          <View style={styles.routeHeader}>
-            <View style={styles.routeNumber}>
-              <Text style={styles.routeNumberText}>100</Text>
-            </View>
-            <View style={styles.flex}>
-              <Text style={styles.routeName}>Centro - Terminal Norte</Text>
-              <Text style={styles.routeMeta}>Tecamachalco · 14 paradas</Text>
-            </View>
-            <Ionicons color={colors.muted} name="chevron-down" size={17} />
-          </View>
-          <View style={styles.stops}>
-            <Stop label="Centro de Tecamachalco" active />
-            <Stop label="Mercado Municipal" />
-            <Stop label="Terminal Norte" last />
-          </View>
-        </View>
-        <Pressable
-          onPress={() => setActive(!active)}
-          style={({ pressed }) => [
-            styles.mainButton,
-            active ? styles.stopButton : null,
-            pressed ? styles.pressed : null,
-          ]}
-        >
-          <Ionicons
-            color="#FFFFFF"
-            name={active ? "stop-circle-outline" : "play-circle-outline"}
-            size={22}
-          />
-          <Text style={styles.mainButtonText}>
-            {active ? "Finalizar recorrido" : "Iniciar recorrido"}
-          </Text>
-        </Pressable>
-        <View style={styles.stats}>
-          <Stat
-            icon="speedometer-outline"
-            value={active ? "18" : "--"}
-            label="km/h"
-          />
-          <Stat
-            icon="people-outline"
-            value={active ? "12" : "0"}
-            label="pasajeros"
-          />
-          <Stat
-            icon="navigate-outline"
-            value={active ? "4.2" : "0"}
-            label="km"
-          />
-        </View>
-        <Text style={styles.section}>DURANTE EL RECORRIDO</Text>
-        <View style={styles.actionList}>
-          <Action
-            icon="location-outline"
-            title="Compartiendo ubicación"
-            detail={active ? "Visible para pasajeros" : "Se activa al iniciar"}
-            active={active}
-          />
-          <Action
-            icon="notifications-outline"
-            title="Avisos de parada"
-            detail="Vibración discreta al acercarte"
-          />
-          <Action
-            icon="help-circle-outline"
-            title="Soporte UtBer"
-            detail="Ayuda para conductores"
-          />
-        </View>
-        <View style={styles.safety}>
-          <Ionicons color={colors.orange} name="warning-outline" size={17} />
-          <Text style={styles.safetyText}>
-            Conduce con atención. La app comparte tu ubicación automáticamente.
-          </Text>
-        </View>
-      </ScrollView>
-      <View style={styles.bottom}>
-        <Nav
-          icon="home-outline"
-          label="Inicio"
-          onPress={() => router.push("/")}
-        />
-        <Nav
-          active
-          icon="bus-outline"
-          label="Mi recorrido"
-          onPress={() => undefined}
-        />
-        <Nav
-          icon="help-circle-outline"
-          label="Ayuda"
-          onPress={() => Alert.alert("Soporte", "Estamos para ayudarte.")}
-        />
-      </View>
-    </SafeAreaView>
-  );
-}
+  const { width } = useWindowDimensions();
+  const wide = width >= 1000;
+  const { units, trip, gpsSharing, serverConnected, selectedRouteNumber, startTrip, finishTrip, setSelectedRouteNumber, signOut } = useTransit();
+  const [routeNumber, setRouteNumber] = React.useState(trip?.routeNumber ?? selectedRouteNumber);
+  const [unitId, setUnitId] = React.useState<string | null>(null);
+  const [starting, setStarting] = React.useState(false);
+  const [message, setMessage] = React.useState("");
+  const [elapsed, setElapsed] = React.useState(0);
+  const active = Boolean(trip);
+  const route = routes.find((item) => item.number === (trip?.routeNumber ?? routeNumber)) ?? routes[0];
+  const routeUnits = units.filter((unit) => unit.routeNumber === route.number && unit.active);
+  const selectedUnit = routeUnits.find((unit) => unit.id === unitId) ?? routeUnits[0] ?? null;
+  const stopIndex = trip ? Math.min(Math.floor(elapsed / 600), route.stops.length - 1) : 0;
+  const nextStop = route.stops[Math.min(stopIndex + 1, route.stops.length - 1)];
 
-function Stop({
-  label,
-  active,
-  last,
-}: {
-  label: string;
-  active?: boolean;
-  last?: boolean;
-}) {
+  React.useEffect(() => {
+    if (!trip) { setElapsed(0); return; }
+    const tick = () => setElapsed(Math.max(0, Math.floor((Date.now() - trip.startedAt) / 1000)));
+    tick();
+    const interval = setInterval(tick, 1000);
+    return () => clearInterval(interval);
+  }, [trip?.startedAt]);
+
+  const start = async () => {
+    setStarting(true);
+    setMessage("");
+    let point: { latitude: number; longitude: number } | undefined;
+    let canShareGps = false;
+    try {
+      const permission = await Location.requestForegroundPermissionsAsync();
+      if (permission.status === "granted") {
+        const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+        point = { latitude: position.coords.latitude, longitude: position.coords.longitude };
+        canShareGps = true;
+      } else {
+        setMessage("El recorrido puede iniciar, pero el GPS no se compartirá. Activa el permiso de ubicación para que las personas te vean en el mapa.");
+      }
+    } catch {
+      setMessage("No pudimos leer el GPS. Inicia en modo de muestra o revisa los permisos de ubicación.");
+    }
+    startTrip(route.number, selectedUnit?.label ?? `${route.number}-01`, point, canShareGps);
+    setSelectedRouteNumber(route.number);
+    setStarting(false);
+  };
+
+  const finish = () => {
+    finishTrip();
+    setMessage("Recorrido finalizado. Dejaste de compartir tu ubicación.");
+  };
+
+  const formatTime = (seconds: number) => `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+
   return (
-    <View style={styles.stop}>
-      <View style={styles.stopRail}>
-        {!last ? <View style={styles.stopLine} /> : null}
-        <View style={[styles.stopDot, active ? styles.stopDotActive : null]} />
+    <AppScaffold activeTab="more">
+      <TopBar section="modo conductor" />
+      <View style={styles.driverBanner}>
+        <View style={styles.driverAvatar}><Ionicons name="car-sport" size={23} color="#FFFFFF" /></View>
+        <View style={{ flex: 1 }}><Text style={styles.bannerEyebrow}>HOLA, CONDUCTOR</Text><Text style={styles.bannerTitle}>Tu turno, más sencillo.</Text></View>
+        <LabelPill color={active ? C.mintDark : C.muted} soft={active ? C.mintSoft : C.canvas}>{active ? "EN RUTA" : "EN PAUSA"}</LabelPill>
       </View>
-      <Text style={[styles.stopLabel, active ? styles.stopLabelActive : null]}>
-        {label}
-      </Text>
-      {active ? <Text style={styles.stopTag}>ACTUAL</Text> : null}
-    </View>
-  );
-}
-function Stat({
-  icon,
-  value,
-  label,
-}: {
-  icon: "speedometer-outline" | "people-outline" | "navigate-outline";
-  value: string;
-  label: string;
-}) {
-  return (
-    <View style={styles.stat}>
-      <Ionicons color={colors.wine} name={icon} size={17} />
-      <Text style={styles.statValue}>{value}</Text>
-      <Text style={styles.statLabel}>{label}</Text>
-    </View>
-  );
-}
-function Action({
-  icon,
-  title,
-  detail,
-  active,
-}: {
-  icon: "location-outline" | "notifications-outline" | "help-circle-outline";
-  title: string;
-  detail: string;
-  active?: boolean;
-}) {
-  return (
-    <View style={styles.action}>
-      <View
-        style={[styles.actionIcon, active ? styles.actionIconActive : null]}
-      >
-        <Ionicons
-          color={active ? "#FFFFFF" : colors.wine}
-          name={icon}
-          size={17}
-        />
+
+      <PageHeading eyebrow="Herramientas para conducir" title={active ? "Recorrido activo" : "Inicia tu recorrido"} description="Comparte tu ubicación con pasajeros mientras sigues tu ruta." />
+
+      {active ? (
+        <Card style={styles.activeTripCard}>
+          <View style={styles.activeTop}><View style={styles.gpsSignal}><View style={[styles.signalDot, gpsSharing && styles.signalDotOn]} /><Text style={styles.signalText}>{gpsSharing ? serverConnected ? "GPS EN RED" : "GPS LOCAL · SIN SERVIDOR" : "MODO DE MUESTRA"}</Text></View><Text style={styles.timer}>{formatTime(elapsed)}</Text></View>
+          <View style={styles.activeRouteRow}><RouteMark number={route.number} color={route.color} size={46} /><View style={{ flex: 1 }}><Text style={styles.activeRouteName}>{route.name}</Text><Text style={styles.activeUnit}>{trip?.unitLabel} · {route.stops.length} paradas clave</Text></View><Ionicons name="radio" size={19} color={gpsSharing ? C.mintDark : C.amber} /></View>
+          <View style={styles.liveNotice}><Ionicons name="information-circle" size={16} color={C.mintDark} /><Text style={styles.liveNoticeText}>{gpsSharing && serverConnected ? "Tu ubicación se comparte con pasajeros conectados al servidor." : gpsSharing ? "El GPS está activo en este teléfono. Enciende el servidor UtBer para compartirlo con pasajeros." : "Este recorrido no comparte coordenadas. Finaliza y vuelve a iniciar con el permiso GPS habilitado."}</Text></View>
+          <Pressable onPress={finish} style={styles.stopButton}><Ionicons name="stop-circle-outline" size={19} color="#FFFFFF" /><Text style={styles.stopButtonText}>Finalizar recorrido</Text></Pressable>
+        </Card>
+      ) : (
+        <Card style={styles.setupCard}>
+          <View style={styles.setupIntro}><View style={styles.setupIcon}><Ionicons name="navigate" size={18} color="#FFFFFF" /></View><View style={{ flex: 1 }}><Text style={styles.setupTitle}>Tu ruta de hoy</Text><Text style={styles.setupSub}>Elige ruta y unidad antes de salir.</Text></View><Text style={styles.setupStep}>1 / 2</Text></View>
+          <Text style={styles.fieldLabel}>RUTA</Text>
+          <View style={styles.routeChoices}>{routes.map((item) => <Pressable key={item.number} onPress={() => { setRouteNumber(item.number); setUnitId(null); }} style={[styles.routeChoice, routeNumber === item.number && { borderColor: item.color, backgroundColor: `${item.color}12` }]}><RouteMark number={item.number} color={item.color} size={34} /><Text style={styles.routeChoiceName}>{item.name}</Text>{routeNumber === item.number ? <Ionicons name="checkmark-circle" size={16} color={item.color} /> : null}</Pressable>)}</View>
+
+          <View style={styles.vehicleHeading}><Text style={styles.fieldLabel}>UNIDAD</Text><Text style={styles.vehicleOptional}>Se puede cambiar luego</Text></View>
+          <View style={styles.vehicleChoices}>{routeUnits.map((unit) => <Pressable key={unit.id} onPress={() => setUnitId(unit.id)} style={[styles.vehicleChoice, selectedUnit?.id === unit.id && styles.vehicleChoiceActive]}><Ionicons name="bus" size={16} color={selectedUnit?.id === unit.id ? C.mintDark : C.muted} /><Text style={[styles.vehicleLabel, selectedUnit?.id === unit.id && styles.vehicleLabelActive]}>{unit.label}</Text></Pressable>)}<Pressable onPress={() => setUnitId(null)} style={[styles.vehicleChoice, !selectedUnit && styles.vehicleChoiceActive]}><Ionicons name="add-circle-outline" size={16} color={C.muted} /><Text style={styles.vehicleLabel}>Otra</Text></Pressable></View>
+
+          <View style={styles.checklist}><View style={styles.checkRow}><Ionicons name="checkmark-circle" size={16} color={C.mintDark} /><Text style={styles.checkText}>Sin distracciones: comparte GPS automáticamente</Text></View><View style={styles.checkRow}><Ionicons name="checkmark-circle" size={16} color={C.mintDark} /><Text style={styles.checkText}>Los pasajeros ven ruta, próxima parada y llegada</Text></View></View>
+          <Pressable onPress={start} disabled={starting} style={({ pressed }) => [styles.startButton, pressed && styles.pressed]}>{starting ? <ActivityIndicator color="#FFFFFF" /> : <><Ionicons name="play" size={16} color="#FFFFFF" /><Text style={styles.startButtonText}>Iniciar recorrido</Text></>}</Pressable>
+          <Text style={styles.gpsHint}>Al iniciar, solicita permiso GPS. La app no transmite datos cuando el recorrido está detenido.</Text>
+        </Card>
+      )}
+
+      {message ? <View style={styles.inlineMessage}><Ionicons name="information-circle-outline" size={17} color={C.mintDark} /><Text style={styles.inlineMessageText}>{message}</Text></View> : null}
+
+      <View style={[styles.columns, wide && styles.columnsWide]}>
+        <View style={styles.routeSection}>
+          <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>Siguiente parada</Text><Text style={styles.todayLabel}>RUTA ACTIVA</Text></View>
+          <Card style={styles.stopsCard}>
+            <View style={styles.stopTop}><View style={styles.stopTrack}><View style={styles.stopDotDone} /><View style={styles.stopConnector} /><View style={[styles.stopDotCurrent, active && styles.stopDotCurrentActive]} /><View style={styles.stopConnector} /><View style={styles.stopDot} /></View><View style={styles.stopLabels}><Text style={styles.stopPassed}>{route.stops[stopIndex]}</Text><Text style={styles.stopCurrent}>{nextStop}</Text><Text style={styles.stopFuture}>{route.stops[route.stops.length - 1]}</Text></View></View>
+            {active ? <View style={styles.nextStopCallout}><Ionicons name="navigate-circle" size={18} color={C.mintDark} /><Text style={styles.nextStopCalloutText}>Próxima: <Text style={styles.nextStopStrong}>{nextStop}</Text></Text><Text style={styles.minutes}>Siguiente</Text></View> : <Text style={styles.pretripHint}>El recorrido se actualizará cuando inicies.</Text>}
+          </Card>
+        </View>
+
+        <View style={styles.statsSection}>
+          <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>Tu resumen</Text><Text style={styles.todayLabel}>HOY</Text></View>
+          <View style={styles.statsGrid}><Card style={styles.statCard}><View style={styles.statIcon}><Ionicons name="time-outline" size={17} color={C.mintDark} /></View><Text style={styles.statValue}>{active ? formatTime(elapsed) : "—"}</Text><Text style={styles.statLabel}>EN RECORRIDO</Text></Card><Card style={styles.statCard}><View style={styles.statIcon}><Ionicons name="navigate-outline" size={17} color={C.mintDark} /></View><Text style={styles.statValue}>{trip?.latitude ? "GPS" : "—"}</Text><Text style={styles.statLabel}>SEÑAL</Text></Card></View>
+        </View>
       </View>
-      <View style={styles.flex}>
-        <Text style={styles.actionTitle}>{title}</Text>
-        <Text style={styles.actionDetail}>{detail}</Text>
-      </View>
-      <Ionicons
-        color={active ? colors.teal : colors.muted}
-        name={active ? "checkmark-circle" : "chevron-forward"}
-        size={17}
-      />
-    </View>
-  );
-}
-function Nav({
-  active,
-  icon,
-  label,
-  onPress,
-}: {
-  active?: boolean;
-  icon: "home-outline" | "bus-outline" | "help-circle-outline";
-  label: string;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      style={[styles.nav, active ? styles.navActive : null]}
-    >
-      <Ionicons
-        color={active ? colors.wine : colors.muted}
-        name={icon}
-        size={18}
-      />
-      <Text style={[styles.navText, active ? styles.navTextActive : null]}>
-        {label}
-      </Text>
-    </Pressable>
+
+      <View style={styles.safety}><View style={styles.safetyIcon}><Ionicons name="shield-checkmark" size={18} color="#FFFFFF" /></View><View style={{ flex: 1 }}><Text style={styles.safetyTitle}>Primero la seguridad</Text><Text style={styles.safetyBody}>Configura tu unidad antes de manejar. UtBer no requiere que toques el teléfono durante el recorrido.</Text></View></View>
+      <Pressable onPress={() => { signOut(); router.replace("/login"); }} style={styles.logout}><Ionicons name="log-out-outline" size={17} color={C.coral} /><Text style={styles.logoutText}>Cerrar sesiÃ³n</Text></Pressable>
+    </AppScaffold>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: {
-    flex: 1,
-    backgroundColor: colors.bg,
-    maxWidth: 520,
-    width: "100%",
-    alignSelf: "center",
-  },
-  content: { padding: 16, paddingBottom: 88 },
-  flex: { flex: 1 },
-  header: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    paddingVertical: 8,
-  },
-  eyebrow: {
-    color: colors.wine,
-    fontSize: 8,
-    fontWeight: "700",
-    letterSpacing: 1,
-  },
-  title: { color: colors.ink, fontSize: 22, fontWeight: "700", marginTop: 3 },
-  avatar: {
-    alignItems: "center",
-    backgroundColor: colors.soft,
-    borderRadius: 17,
-    height: 34,
-    justifyContent: "center",
-    width: 34,
-  },
-  avatarText: { color: colors.wine, fontSize: 12, fontWeight: "700" },
-  status: {
-    alignItems: "center",
-    backgroundColor: colors.card,
-    borderColor: colors.line,
-    borderRadius: 12,
-    borderWidth: 1,
-    flexDirection: "row",
-    gap: 10,
-    marginTop: 17,
-    padding: 12,
-  },
-  statusActive: { backgroundColor: colors.tealSoft, borderColor: "#C4E1DB" },
-  statusIcon: {
-    alignItems: "center",
-    backgroundColor: colors.soft,
-    borderRadius: 10,
-    height: 38,
-    justifyContent: "center",
-    width: 38,
-  },
-  statusIconActive: { backgroundColor: colors.teal },
-  statusTitle: { color: colors.ink, fontSize: 12, fontWeight: "700" },
-  statusText: { color: colors.muted, fontSize: 9, marginTop: 3 },
-  signal: { alignItems: "flex-end", flexDirection: "row", gap: 2, height: 16 },
-  signalActive: { opacity: 1 },
-  section: {
-    color: colors.muted,
-    fontSize: 9,
-    fontWeight: "700",
-    letterSpacing: 0.8,
-    marginBottom: 8,
-    marginTop: 22,
-  },
-  routeCard: {
-    backgroundColor: colors.card,
-    borderColor: colors.line,
-    borderRadius: 12,
-    borderWidth: 1,
-    padding: 12,
-  },
-  routeHeader: { alignItems: "center", flexDirection: "row", gap: 10 },
-  routeNumber: {
-    alignItems: "center",
-    backgroundColor: colors.wine,
-    borderRadius: 8,
-    height: 39,
-    justifyContent: "center",
-    width: 39,
-  },
-  routeNumberText: { color: "#FFF", fontSize: 13, fontWeight: "700" },
-  routeName: { color: colors.ink, fontSize: 11, fontWeight: "700" },
-  routeMeta: { color: colors.muted, fontSize: 9, marginTop: 3 },
-  stops: { marginTop: 16 },
-  stop: { alignItems: "center", flexDirection: "row", minHeight: 28 },
-  stopRail: {
-    alignItems: "center",
-    height: 28,
-    marginRight: 10,
-    position: "relative",
-    width: 14,
-  },
-  stopLine: {
-    backgroundColor: colors.line,
-    height: 28,
-    position: "absolute",
-    top: 8,
-    width: 2,
-  },
-  stopDot: {
-    backgroundColor: colors.white,
-    borderColor: colors.muted,
-    borderRadius: 5,
-    borderWidth: 2,
-    height: 10,
-    width: 10,
-    zIndex: 1,
-  },
-  stopDotActive: { backgroundColor: colors.wine, borderColor: colors.wine },
-  stopLabel: { color: colors.muted, fontSize: 10 },
-  stopLabelActive: { color: colors.wine, fontWeight: "700" },
-  stopTag: {
-    backgroundColor: colors.soft,
-    borderRadius: 8,
-    color: colors.wine,
-    fontSize: 7,
-    marginLeft: "auto",
-    paddingHorizontal: 6,
-    paddingVertical: 3,
-  },
-  mainButton: {
-    alignItems: "center",
-    backgroundColor: colors.wine,
-    borderRadius: 10,
-    flexDirection: "row",
-    gap: 8,
-    justifyContent: "center",
-    marginTop: 15,
-    minHeight: 50,
-  },
-  stopButton: { backgroundColor: colors.dark },
+  driverBanner: { minHeight: 66, flexDirection: "row", alignItems: "center", gap: 11, borderRadius: 19, backgroundColor: C.navy, paddingHorizontal: 14, marginBottom: 22 },
+  driverAvatar: { width: 39, height: 39, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: C.lime },
+  bannerEyebrow: { color: "#A6BFBC", fontSize: 8, letterSpacing: 1, fontWeight: "900" },
+  bannerTitle: { color: "#FFFFFF", fontSize: 13, fontWeight: "800", marginTop: 4 },
+  activeTripCard: { padding: 16, borderRadius: 22 },
+  activeTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  gpsSignal: { flexDirection: "row", alignItems: "center", gap: 6 },
+  signalDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: C.amber },
+  signalDotOn: { backgroundColor: C.mint },
+  signalText: { color: C.muted, fontSize: 8, fontWeight: "900", letterSpacing: 0.7 },
+  timer: { color: C.ink, fontSize: 15, fontWeight: "900", fontVariant: ["tabular-nums"] },
+  activeRouteRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 16 },
+  activeRouteName: { color: C.ink, fontSize: 13, fontWeight: "900" },
+  activeUnit: { color: C.muted, fontSize: 10, marginTop: 4 },
+  liveNotice: { flexDirection: "row", gap: 8, padding: 11, borderRadius: 13, backgroundColor: C.mintSoft, marginTop: 14 },
+  liveNoticeText: { flex: 1, color: C.ink, fontSize: 9, lineHeight: 14 },
+  stopButton: { height: 47, borderRadius: 15, backgroundColor: C.navy, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, marginTop: 13 },
+  stopButtonText: { color: "#FFFFFF", fontSize: 12, fontWeight: "900" },
+  setupCard: { padding: 16, borderRadius: 22 },
+  setupIntro: { flexDirection: "row", alignItems: "center", gap: 9, marginBottom: 14 },
+  setupIcon: { width: 35, height: 35, borderRadius: 12, backgroundColor: C.lime, justifyContent: "center", alignItems: "center" },
+  setupTitle: { color: C.ink, fontSize: 13, fontWeight: "900" },
+  setupSub: { color: C.muted, fontSize: 9, marginTop: 3 },
+  setupStep: { color: C.muted, fontSize: 9, fontWeight: "900" },
+  fieldLabel: { color: C.muted, fontSize: 8, fontWeight: "900", letterSpacing: 1 },
+  routeChoices: { gap: 7, marginTop: 8 },
+  routeChoice: { minHeight: 47, flexDirection: "row", alignItems: "center", gap: 9, borderWidth: 1, borderColor: C.line, borderRadius: 13, paddingHorizontal: 9 },
+  routeChoiceName: { color: C.ink, fontSize: 10, fontWeight: "800", flex: 1 },
+  vehicleHeading: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 16 },
+  vehicleOptional: { color: C.muted, fontSize: 8 },
+  vehicleChoices: { flexDirection: "row", flexWrap: "wrap", gap: 7, marginTop: 8 },
+  vehicleChoice: { minWidth: 76, height: 35, borderRadius: 11, borderWidth: 1, borderColor: C.line, backgroundColor: C.card, paddingHorizontal: 9, flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 6 },
+  vehicleChoiceActive: { backgroundColor: C.mintSoft, borderColor: C.mintDark },
+  vehicleLabel: { color: C.muted, fontSize: 9, fontWeight: "800" },
+  vehicleLabelActive: { color: C.mintDark },
+  checklist: { gap: 8, marginTop: 15, paddingVertical: 12, borderTopWidth: 1, borderBottomWidth: 1, borderColor: C.line },
+  checkRow: { flexDirection: "row", gap: 7, alignItems: "center" },
+  checkText: { color: C.muted, fontSize: 9 },
+  startButton: { minHeight: 48, borderRadius: 15, backgroundColor: C.lime, flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 8, marginTop: 13 },
+  startButtonText: { color: "#FFFFFF", fontSize: 12, fontWeight: "900" },
+  gpsHint: { color: C.muted, fontSize: 8, lineHeight: 12, textAlign: "center", marginTop: 9 },
   pressed: { opacity: 0.8 },
-  mainButtonText: { color: "#FFF", fontSize: 13, fontWeight: "700" },
-  stats: {
-    backgroundColor: colors.card,
-    borderColor: colors.line,
-    borderRadius: 10,
-    borderWidth: 1,
-    flexDirection: "row",
-    justifyContent: "space-around",
-    marginTop: 8,
-    paddingVertical: 11,
-  },
-  stat: { alignItems: "center", gap: 3 },
-  statValue: { color: colors.ink, fontSize: 15, fontWeight: "700" },
-  statLabel: { color: colors.muted, fontSize: 8 },
-  actionList: {
-    backgroundColor: colors.card,
-    borderColor: colors.line,
-    borderRadius: 10,
-    borderWidth: 1,
-    overflow: "hidden",
-  },
-  action: {
-    alignItems: "center",
-    borderBottomColor: colors.line,
-    borderBottomWidth: 1,
-    flexDirection: "row",
-    gap: 10,
-    minHeight: 55,
-    paddingHorizontal: 11,
-  },
-  actionIcon: {
-    alignItems: "center",
-    backgroundColor: colors.soft,
-    borderRadius: 8,
-    height: 30,
-    justifyContent: "center",
-    width: 30,
-  },
-  actionIconActive: { backgroundColor: colors.teal },
-  actionTitle: { color: colors.ink, fontSize: 10, fontWeight: "700" },
-  actionDetail: { color: colors.muted, fontSize: 8, marginTop: 2 },
-  safety: {
-    alignItems: "center",
-    backgroundColor: "#FBF0E9",
-    borderRadius: 9,
-    flexDirection: "row",
-    gap: 8,
-    marginTop: 12,
-    padding: 10,
-  },
-  safetyText: { color: colors.orange, flex: 1, fontSize: 9, lineHeight: 13 },
-  bottom: {
-    alignItems: "center",
-    backgroundColor: colors.card,
-    borderTopColor: colors.line,
-    borderTopWidth: 1,
-    bottom: 0,
-    flexDirection: "row",
-    justifyContent: "space-around",
-    left: 0,
-    paddingVertical: 8,
-    position: "absolute",
-    right: 0,
-  },
-  nav: { alignItems: "center", borderRadius: 9, minWidth: 70, padding: 5 },
-  navActive: { backgroundColor: colors.soft },
-  navText: { color: colors.muted, fontSize: 8, marginTop: 3 },
-  navTextActive: { color: colors.wine, fontWeight: "700" },
+  inlineMessage: { flexDirection: "row", gap: 8, alignItems: "flex-start", borderRadius: 13, backgroundColor: C.mintSoft, padding: 11, marginTop: 11 },
+  inlineMessageText: { flex: 1, color: C.ink, fontSize: 10, lineHeight: 15 },
+  columns: { gap: 13, marginTop: 21 },
+  columnsWide: { flexDirection: "row", alignItems: "flex-start", gap: 20 },
+  routeSection: { flex: 1.1 },
+  statsSection: { flex: 0.9 },
+  sectionHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 10 },
+  sectionTitle: { color: C.ink, fontSize: 15, fontWeight: "900" },
+  mapLink: { color: C.mintDark, fontSize: 10, fontWeight: "800" },
+  todayLabel: { color: C.muted, fontSize: 8, fontWeight: "900", letterSpacing: 0.8 },
+  stopsCard: { borderRadius: 19, padding: 14 },
+  stopTop: { flexDirection: "row", gap: 10 },
+  stopTrack: { width: 13, alignItems: "center", paddingVertical: 3 },
+  stopDotDone: { width: 8, height: 8, borderRadius: 4, backgroundColor: C.mint },
+  stopDotCurrent: { width: 12, height: 12, borderRadius: 6, borderWidth: 2, borderColor: C.muted, backgroundColor: C.card },
+  stopDotCurrentActive: { backgroundColor: C.lime, borderColor: C.mintDark },
+  stopDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: "#627087" },
+  stopConnector: { width: 2, minHeight: 22, backgroundColor: C.line },
+  stopLabels: { flex: 1, justifyContent: "space-between", minHeight: 82 },
+  stopPassed: { color: C.muted, fontSize: 9, textDecorationLine: "line-through" },
+  stopCurrent: { color: C.ink, fontSize: 11, fontWeight: "900" },
+  stopFuture: { color: C.muted, fontSize: 9 },
+  nextStopCallout: { minHeight: 38, flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: C.mintSoft, borderRadius: 12, paddingHorizontal: 10, marginTop: 12 },
+  nextStopCalloutText: { flex: 1, color: C.ink, fontSize: 9 },
+  nextStopStrong: { fontWeight: "900" },
+  minutes: { color: C.mintDark, fontSize: 8, fontWeight: "900" },
+  pretripHint: { color: C.muted, fontSize: 9, marginTop: 12 },
+  statsGrid: { flexDirection: "row", gap: 8 },
+  statCard: { flex: 1, padding: 12, borderRadius: 17 },
+  statIcon: { width: 30, height: 30, borderRadius: 10, backgroundColor: C.mintSoft, alignItems: "center", justifyContent: "center" },
+  statValue: { color: C.ink, fontSize: 16, fontWeight: "900", marginTop: 11 },
+  statLabel: { color: C.muted, fontSize: 7, fontWeight: "900", letterSpacing: 0.5, marginTop: 3 },
+  safety: { flexDirection: "row", alignItems: "center", gap: 10, padding: 13, backgroundColor: "#211A2A", borderRadius: 16, marginTop: 17 },
+  safetyIcon: { height: 35, width: 35, borderRadius: 12, backgroundColor: C.lime, alignItems: "center", justifyContent: "center" },
+  safetyTitle: { color: C.ink, fontSize: 10, fontWeight: "900" },
+  safetyBody: { color: C.muted, fontSize: 9, lineHeight: 13, marginTop: 3 },
+  logout: { minHeight: 45, marginTop: 18, borderRadius: 12, borderWidth: 1, borderColor: "rgba(255,110,134,0.35)", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
+  logoutText: { color: C.coral, fontSize: 11, fontWeight: "800" },
 });

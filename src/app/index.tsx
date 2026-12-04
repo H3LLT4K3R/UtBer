@@ -1,657 +1,297 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-
-const palette = {
-  bg: "#F8F6F4",
-  ink: "#241F20",
-  muted: "#867B7A",
-  line: "#E8E1DE",
-  card: "#FFFFFF",
-  wine: "#722F37",
-  wineDark: "#4F2027",
-  blush: "#F4E8E7",
-  teal: "#287C75",
-  tealSoft: "#E6F1EF",
-  amber: "#BD7446",
-};
-
-const routeData = [
-  {
-    number: "100",
-    name: "Centro - Terminal Norte",
-    next: "3 min",
-    color: palette.wine,
-    state: "En camino",
-  },
-  {
-    number: "13",
-    name: "Ramal Poniente",
-    next: "8 min",
-    color: palette.amber,
-    state: "Normal",
-  },
-  {
-    number: "UT",
-    name: "Universidad - Centro",
-    next: "12 min",
-    color: palette.teal,
-    state: "Normal",
-  },
-];
+import React from "react";
+import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { AppScaffold, C, Card, LabelPill, RouteMark, SectionHeading, TopBar } from "@/components/utber-ui";
+import { getNearbyMappedRoutes, searchMapPlaces } from "@/services/api";
+import type { MappedTransitRoute, MapPlace } from "@/services/api";
+import { routes, useTransit } from "@/services/transit-context";
 
 export default function HomeScreen() {
-  return (
-    <SafeAreaView style={styles.safe}>
-      <ScrollView
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-      >
-        <View style={styles.header}>
-          <View style={styles.brandRow}>
-            <View style={styles.logo}>
-              <Text style={styles.logoText}>U</Text>
-            </View>
-            <View>
-              <Text style={styles.brand}>UtBer</Text>
-              <Text style={styles.city}>TECAMACHALCO</Text>
-            </View>
-          </View>
-          <View style={styles.headerActions}>
-            <Pressable
-              onPress={() => router.push("/notifications")}
-              style={styles.iconButton}
-            >
-              <Ionicons
-                color={palette.ink}
-                name="notifications-outline"
-                size={19}
-              />
-              <View style={styles.badge} />
-            </Pressable>
-            <Pressable
-              onPress={() => router.push("/login")}
-              style={styles.avatar}
-            >
-              <Text style={styles.avatarText}>C</Text>
-            </Pressable>
-          </View>
-        </View>
-        <Text style={styles.kicker}>LUNES, 8:42 AM</Text>
-        <Text style={styles.title}>¿A dónde vas?</Text>
-        <Text style={styles.subtitle}>Encuentra una combi cerca de ti.</Text>
-        <Pressable
-          onPress={() => router.push("/map")}
-          style={({ pressed }) => [
-            styles.hero,
-            pressed ? styles.heroPressed : null,
-          ]}
-        >
-          <View style={styles.heroTop}>
-            <View>
-              <Text style={styles.heroKicker}>TU PRÓXIMA COMBI</Text>
-              <Text style={styles.heroRoute}>Ruta 100</Text>
-              <Text style={styles.heroMeta}>Centro → Terminal Norte</Text>
-            </View>
-            <View style={styles.livePill}>
-              <View style={styles.liveDot} />
-              <Text style={styles.liveText}>EN VIVO</Text>
-            </View>
-          </View>
-          <View style={styles.heroMiddle}>
-            <View style={styles.arrivalBlock}>
-              <Text style={styles.arrivalNumber}>3</Text>
-              <View>
-                <Text style={styles.arrivalUnit}>min</Text>
-                <Text style={styles.arrivalLabel}>para llegar</Text>
-              </View>
-            </View>
-            <View style={styles.miniMap}>
-              <View style={styles.miniRoad} />
-              <View style={styles.miniRoute} />
-              <View style={styles.miniVan}>
-                <Ionicons color="#FFF" name="bus" size={12} />
-              </View>
-              <View style={styles.miniPin} />
-            </View>
-          </View>
-          <View style={styles.heroFooter}>
-            <Text style={styles.heroFooterText}>Mercado Municipal</Text>
-            <Text style={styles.heroLink}>
-              Ver mapa <Text style={styles.arrow}>→</Text>
-            </Text>
-          </View>
-        </Pressable>
-        <View style={styles.search}>
-          <Ionicons color={palette.muted} name="search" size={17} />
-          <Text style={styles.searchText}>Buscar una ruta o parada</Text>
-          <Ionicons color={palette.muted} name="options-outline" size={17} />
-        </View>
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Tus rutas</Text>
-          <Pressable onPress={() => router.push("/routes")}>
-            <Text style={styles.sectionLink}>Ver todas</Text>
-          </Pressable>
-        </View>
-        <View style={styles.routeList}>
-          {routeData.map((route) => (
-            <RouteRow key={route.number} {...route} />
-          ))}
-        </View>
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Aviso de proximidad</Text>
-          <Ionicons color={palette.wine} name="options-outline" size={16} />
-        </View>
-        <View style={styles.proximityCard}>
-          <View style={styles.proximityIcon}>
-            <Ionicons
-              color={palette.wine}
-              name="notifications-outline"
-              size={17}
-            />
-          </View>
-          <View style={styles.flex}>
-            <Text style={styles.proximityTitle}>Avísame cuando esté cerca</Text>
-            <Text style={styles.proximityText}>
-              Recibirás una alerta cuando la combi esté a 1 km.
-            </Text>
-          </View>
-          <View style={styles.toggle}>
-            <View style={styles.toggleThumb} />
-          </View>
-        </View>
-        <View style={styles.emergencyCard}>
-          <View style={styles.emergencyIcon}>
-            <Ionicons color="#FFFFFF" name="alert" size={15} />
-          </View>
-          <View style={styles.flex}>
-            <Text style={styles.emergencyTitle}>SOS emergencia</Text>
-            <Text style={styles.emergencyText}>
-              911 · Seguridad · Ambulancia
-            </Text>
-          </View>
-          <Pressable style={styles.helpButton}>
-            <Text style={styles.helpText}>Pedir ayuda</Text>
-          </Pressable>
-        </View>
-      </ScrollView>
-      <BottomNav active="home" />
-    </SafeAreaView>
-  );
-}
+  const { width } = useWindowDimensions();
+  const wide = width >= 820;
+  const { units, favoriteRoutes, selectedRouteNumber, setSelectedRouteNumber, trip, gpsSharing, serverConnected } = useTransit();
+  const [query, setQuery] = React.useState("");
+  const [places, setPlaces] = React.useState<MapPlace[]>([]);
+  const [routeMatches, setRouteMatches] = React.useState<MappedTransitRoute[]>([]);
+  const [searchBusy, setSearchBusy] = React.useState(false);
+  const [searchMessage, setSearchMessage] = React.useState("");
+  const selected = routes.find((route) => route.number === selectedRouteNumber) ?? routes[2];
+  const selectedUnits = units.filter((unit) => {
+    const updatedAt = unit.updatedAt ? Date.parse(unit.updatedAt) : Number.NaN;
+    return unit.routeNumber === selected.number && unit.active && unit.live && Number.isFinite(updatedAt) && Date.now() - updatedAt <= 30_000;
+  });
+  const liveUnits = units.filter((unit) => {
+    const updatedAt = unit.updatedAt ? Date.parse(unit.updatedAt) : Number.NaN;
+    return Boolean(unit.live && Number.isFinite(updatedAt) && Date.now() - updatedAt <= 30_000 && Number.isFinite(unit.latitude) && Number.isFinite(unit.longitude));
+  });
+  const eta = selectedUnits.length ? Math.min(...selectedUnits.map((unit) => unit.eta)) : null;
+  const favorites = favoriteRoutes.map((number) => routes.find((route) => route.number === number)).filter((route) => route !== undefined);
+  let liveStatus = liveUnits.length ? "UNIDADES EN VIVO" : "ESPERANDO GPS";
+  let heroSubtitle = liveUnits.length
+    ? `${liveUnits.length} unidad${liveUnits.length === 1 ? "" : "es"} comparte${liveUnits.length === 1 ? "" : "n"} su ubicación.`
+    : "Las unidades aparecerán cuando un conductor active su GPS.";
+  if (trip) {
+    liveStatus = !gpsSharing ? "RECORRIDO DE MUESTRA" : serverConnected ? "GPS EN VIVO" : "GPS DE ESTE CELULAR";
+    heroSubtitle = `Unidad ${trip.unitLabel} · Ruta ${trip.routeNumber}`;
+  }
 
-function RouteRow({
-  number,
-  name,
-  next,
-  color,
-  state,
-}: (typeof routeData)[number]) {
+  const openMap = (number = selected.number) => {
+    setSelectedRouteNumber(number);
+    router.push("/map");
+  };
+
+  const searchPlaces = async () => {
+    const term = query.trim();
+    const normalize = (value: string) => value.toLocaleLowerCase("es-MX").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    const normalized = normalize(term).replace(/^(ruta|linea)(?:\s+de\s+prueba)?\s+/i, "").trim();
+    const localRoutes = routes.filter((route) => {
+      const number = normalize(route.number);
+      const description = normalize(`${route.name} ${route.detail} ${route.stops.join(" ")}`);
+      return normalized.length > 0 && (number === normalized || number.startsWith(normalized) || description.includes(normalized));
+    });
+    if (term.length < 3 && !localRoutes.length) {
+      setSearchMessage("Escribe una colonia, tienda, gasolinera o punto de referencia.");
+      setPlaces([]);
+      return;
+    }
+    setSearchBusy(true);
+    setSearchMessage("");
+    try {
+      if (localRoutes.length) {
+        setPlaces([]);
+        setRouteMatches(localRoutes.map((route) => ({
+          id: `utber-${route.number}`,
+          name: route.name,
+          ref: route.number,
+          operator: "Ruta de prueba · UtBer",
+          network: route.detail,
+          mode: "bus",
+          osmUrl: "",
+        })));
+        return;
+      }
+
+      const [placeResult, routeResult] = await Promise.allSettled([
+        searchMapPlaces(term, { latitude: 18.8667, longitude: -97.7167 }),
+        getNearbyMappedRoutes({ latitude: 18.8667, longitude: -97.7167 }),
+      ]);
+      if (placeResult.status === "rejected" && routeResult.status === "rejected") throw placeResult.reason;
+      const found = placeResult.status === "fulfilled" ? placeResult.value : [];
+      const nearbyRoutes = routeResult.status === "fulfilled" ? routeResult.value.routes : [];
+      const matches = nearbyRoutes.filter((route) => normalize(`${route.ref} ${route.name} ${route.operator} ${route.network}`).includes(normalized));
+      setPlaces(found);
+      setRouteMatches(matches);
+      if (!found.length && !matches.length) setSearchMessage(routeResult.status === "rejected"
+        ? "No pudimos consultar las líneas mapeadas ahora. Prueba nuevamente en un momento."
+        : "No encontramos ese lugar ni una línea de transporte mapeada en Tecamachalco.");
+    } catch (error) {
+      setSearchMessage(error instanceof Error ? error.message : "No se pudo consultar el mapa.");
+    } finally {
+      setSearchBusy(false);
+    }
+  };
+
+  const openPlace = (place: MapPlace) => {
+    const name = place.name.split(",").slice(0, 2).join(",");
+    setQuery("");
+    setPlaces([]);
+    setRouteMatches([]);
+    router.push({ pathname: "/map", params: { destinationLat: String(place.latitude), destinationLon: String(place.longitude), destinationName: name } });
+  };
+
   return (
-    <Pressable
-      onPress={() => router.push("/map")}
-      style={({ hovered }) => [
-        styles.routeRow,
-        hovered ? styles.rowHover : null,
-      ]}
-    >
-      <View style={[styles.routeNumber, { backgroundColor: color }]}>
-        <Text style={styles.routeNumberText}>{number}</Text>
-      </View>
-      <View style={styles.flex}>
-        <Text style={styles.routeName}>{name}</Text>
-        <View style={styles.routeState}>
-          <View
-            style={[
-              styles.stateDot,
-              {
-                backgroundColor:
-                  state === "En camino" ? palette.teal : palette.muted,
-              },
-            ]}
-          />
-          <Text style={styles.stateText}>{state}</Text>
+    <AppScaffold activeTab="home">
+      <TopBar section="CIUDAD" />
+      <View style={[styles.greetingRow, wide && styles.greetingRowWide]}>
+        <View style={styles.greetingCopy}>
+          <Text style={styles.greetingEyebrow}>EN SERVICIO · TECAMACHALCO</Text>
+          <Text style={[styles.greeting, wide && styles.greetingWide]}>Hola, viajero.</Text>
+          <Text style={styles.greetingSub}>Busca un destino o revisa las unidades que comparten GPS.</Text>
         </View>
       </View>
-      <View style={styles.next}>
-        <Text style={styles.nextNumber}>{next.split(" ")[0]}</Text>
-        <Text style={styles.nextUnit}>{next.split(" ")[1]}</Text>
+
+      <View style={[styles.columns, wide && styles.columnsWide]}>
+        <View style={styles.primaryColumn}>
+          <View style={styles.searchCard}>
+            <Ionicons name="search" size={19} color={C.mintDark} />
+            <TextInput value={query} onChangeText={(value) => { setQuery(value); setPlaces([]); setRouteMatches([]); setSearchMessage(""); }} onSubmitEditing={() => { void searchPlaces(); }} placeholder="Busca una colonia, tienda o destino" placeholderTextColor={C.muted} style={styles.searchInput} returnKeyType="search" />
+            {query ? <Pressable onPress={() => { setQuery(""); setPlaces([]); setRouteMatches([]); setSearchMessage(""); }}><Ionicons name="close-circle" size={18} color={C.muted} /></Pressable> : null}
+            <Pressable onPress={() => { void searchPlaces(); }} style={styles.searchKeyboard} accessibilityLabel="Buscar lugar real">
+              {searchBusy ? <ActivityIndicator size="small" color={C.ink} /> : <Ionicons name="arrow-forward" size={16} color={C.ink} />}
+            </Pressable>
+          </View>
+          {places.length || routeMatches.length ? (
+            <View style={styles.searchResults}>
+              {places.map((place) => (
+                <Pressable key={place.id} onPress={() => openPlace(place)} style={styles.searchResult}>
+                  <View style={styles.searchResultIcon}><Ionicons name="location" size={16} color={C.mintDark} /></View>
+                  <View style={{ flex: 1 }}><Text numberOfLines={1} style={styles.searchResultTitle}>{place.name.split(",").slice(0, 2).join(",")}</Text><Text style={styles.searchResultSub}>{place.type.replaceAll("_", " ")} · OpenStreetMap</Text></View>
+                  <Ionicons name="chevron-forward" size={17} color={C.muted} />
+                </Pressable>
+              ))}
+              {routeMatches.map((route) => (
+                <Pressable key={route.id} onPress={() => { if (route.osmUrl) void Linking.openURL(route.osmUrl); else openMap(route.ref); }} style={styles.searchResult}>
+                  <RouteMark number={route.ref || "BUS"} color={C.mintDark} size={34} />
+                  <View style={{ flex: 1 }}><Text numberOfLines={1} style={styles.searchResultTitle}>{route.ref ? `Ruta ${route.ref} · ` : ""}{route.name}</Text><Text style={styles.searchResultSub}>{route.operator || route.network || "Línea mapeada en OpenStreetMap"}</Text></View>
+                  <Ionicons name={route.osmUrl ? "open-outline" : "arrow-forward"} size={16} color={C.muted} />
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
+          {searchMessage ? <Text style={styles.noResults}>{searchMessage}</Text> : null}
+
+          <Pressable onPress={() => openMap()} style={({ pressed }) => [styles.hero, pressed && styles.pressed]}>
+            <View style={styles.heroTop}>
+              <View style={styles.liveLabel}><View style={styles.liveDot} /><Text style={styles.liveText}>{liveStatus}</Text></View>
+              <Ionicons name="arrow-forward" size={19} color={C.lime} />
+            </View>
+            <Text style={[styles.heroTitle, wide && styles.heroTitleWide]}>{trip ? "Todo listo para tu recorrido." : "Tu siguiente combi, sin adivinar."}</Text>
+            <Text style={styles.heroSub}>{heroSubtitle}</Text>
+            <View style={styles.heroBottom}>
+              <View style={styles.heroRoute}>
+                <RouteMark number={selected.number} color={selected.color} size={39} />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.heroRouteTitle}>Ruta {selected.number}</Text>
+                  <Text style={styles.heroRouteSub}>Línea aún pendiente de validar con el operador</Text>
+                </View>
+              </View>
+              <View style={styles.heroEta}>
+                <Text style={styles.heroEtaValue}>{eta === null ? "—" : `${eta}`}<Text style={styles.heroEtaUnit}>{eta === null ? "" : " min"}</Text></Text>
+                <Text style={styles.heroEtaLabel}>{eta === null ? "SIN UNIDADES" : "LLEGA EN"}</Text>
+              </View>
+            </View>
+            <View style={styles.heroCta}><Text style={styles.heroCtaText}>Ver recorrido en el mapa</Text><Ionicons name="arrow-forward" size={15} color={C.lime} /></View>
+          </Pressable>
+
+          <SectionHeading title="Líneas de muestra" action="Ver mapa" onAction={() => router.push("/map")} />
+          <View style={styles.routeList}>
+            {routes.map((route) => {
+              const routeUnits = units.filter((unit) => {
+                const updatedAt = unit.updatedAt ? Date.parse(unit.updatedAt) : Number.NaN;
+                return unit.routeNumber === route.number && unit.active && unit.live && Number.isFinite(updatedAt) && Date.now() - updatedAt <= 30_000;
+              });
+              const nextEta = routeUnits.length ? Math.min(...routeUnits.map((unit) => unit.eta)) : null;
+              return (
+                <Pressable key={route.number} onPress={() => openMap(route.number)} style={({ pressed }) => [styles.routeRow, pressed && styles.pressed]}>
+                  <RouteMark number={route.number} color={route.color} />
+                  <View style={styles.routeRowInfo}>
+                    <Text style={styles.routeRowName}>Ruta {route.number} <Text style={styles.routeRowDirection}>· {route.name}</Text></Text>
+                    <Text style={styles.routeRowStops} numberOfLines={1}>{route.detail}</Text>
+                  </View>
+                  <View style={styles.etaTag}><Text style={styles.etaValue}>{nextEta === null ? "—" : `${nextEta}′`}</Text><Text style={styles.etaCaption}>{nextEta === null ? "SIN SEÑAL" : "PRÓXIMA"}</Text></View>
+                  <Ionicons name="chevron-forward" size={16} color={C.muted} />
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+
+        <View style={[styles.secondaryColumn, wide && styles.secondaryWide]}>
+          <SectionHeading title="Tu rutina" />
+          {favorites.length ? favorites.map((route) => (
+            <Pressable key={route.number} onPress={() => openMap(route.number)} style={styles.favoriteCard}>
+              <View style={styles.favoriteTop}><View style={styles.favoriteIcon}><Ionicons name="heart" size={15} color={C.mintDark} /></View><Text style={styles.favoriteCaption}>TRAYECTO FAVORITO</Text><Ionicons name="arrow-forward" size={17} color={C.muted} /></View>
+              <Text style={styles.favoriteTitle}>{route.stops[0]} <Text style={styles.arrowText}>→</Text> {route.stops[route.stops.length - 1]}</Text>
+              <Text style={styles.favoriteSub}>Ruta {route.number} · {route.frequency} · ${route.fare}.00</Text>
+              <View style={styles.favoriteFoot}><Text style={styles.favoriteLink}>Planear salida</Text><Ionicons name="arrow-forward" size={14} color={C.mintDark} /></View>
+            </Pressable>
+          )) : (
+            <Card style={styles.emptyFavorite}><View style={styles.emptyIcon}><Ionicons name="heart-outline" size={19} color={C.mintDark} /></View><Text style={styles.emptyTitle}>Guarda tu trayecto</Text><Text style={styles.emptyText}>Marca una ruta como favorita para tenerla lista cada día.</Text><Pressable onPress={() => router.push("/routes")}><Text style={styles.inlineLink}>Explorar rutas  →</Text></Pressable></Card>
+          )}
+
+          <View style={styles.tipCard}>
+            <View style={styles.tipHead}><View style={styles.tipIcon}><Ionicons name="sparkles" size={17} color="#FFFFFF" /></View><Text style={styles.tipEyebrow}>UTBER PULSO</Text><View style={styles.demoPill}><Text style={styles.demoText}>BETA</Text></View></View>
+            <Text style={styles.tipTitle}>Viajes con más contexto.</Text>
+            <Text style={styles.tipBody}>La ocupación se actualiza con reportes de quienes van a bordo. Ayúdanos a que el siguiente viaje llegue mejor preparado.</Text>
+            <Pressable onPress={() => router.push("/map")} style={styles.tipAction}><Text style={styles.tipActionText}>Ver unidades</Text><Ionicons name="arrow-forward" size={14} color={C.lime} /></Pressable>
+          </View>
+
+        </View>
       </View>
-      <Ionicons color={palette.muted} name="chevron-forward" size={15} />
-    </Pressable>
-  );
-}
-function QuickAction({
-  icon,
-  label,
-  onPress,
-}: {
-  icon: "map-outline" | "location-outline" | "time-outline";
-  label: string;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      style={({ hovered }) => [
-        styles.quickAction,
-        hovered ? styles.quickHover : null,
-      ]}
-    >
-      <Ionicons color={palette.wine} name={icon} size={18} />
-      <Text style={styles.quickLabel}>{label}</Text>
-    </Pressable>
-  );
-}
-function BottomNav({ active }: { active: "home" }) {
-  return (
-    <View style={styles.bottom}>
-      <Nav
-        active={active === "home"}
-        icon="home"
-        label="Inicio"
-        onPress={() => undefined}
-      />
-      <Nav
-        icon="git-branch-outline"
-        label="Rutas"
-        onPress={() => router.push("/routes")}
-      />
-      <Nav
-        icon="map-outline"
-        label="Mapa"
-        onPress={() => router.push("/map")}
-      />
-      <Nav
-        icon="person-outline"
-        label="Perfil"
-        onPress={() => router.push("/login")}
-      />
-    </View>
-  );
-}
-function Nav({
-  active,
-  icon,
-  label,
-  onPress,
-}: {
-  active?: boolean;
-  icon: "home" | "git-branch-outline" | "map-outline" | "person-outline";
-  label: string;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      style={({ hovered }) => [
-        styles.nav,
-        active ? styles.navActive : null,
-        hovered ? styles.navHover : null,
-      ]}
-    >
-      <Ionicons
-        color={active ? palette.wine : palette.muted}
-        name={icon}
-        size={18}
-      />
-      <Text style={[styles.navText, active ? styles.navTextActive : null]}>
-        {label}
-      </Text>
-    </Pressable>
+      <Text style={styles.footerNote}>La búsqueda usa lugares reales del mapa. Las líneas de combi y sus frecuencias siguen pendientes de validación con los operadores; una unidad solo aparece en vivo cuando comparte GPS.</Text>
+    </AppScaffold>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: {
-    flex: 1,
-    backgroundColor: palette.bg,
-    maxWidth: 520,
-    width: "100%",
-    alignSelf: "center",
-  },
-  content: { padding: 16, paddingBottom: 88 },
-  flex: { flex: 1 },
-  header: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
-  },
-  brandRow: { alignItems: "center", flexDirection: "row", gap: 9 },
-  logo: {
-    alignItems: "center",
-    backgroundColor: palette.wine,
-    borderRadius: 8,
-    height: 34,
-    justifyContent: "center",
-    width: 34,
-  },
-  logoText: { color: "#FFF", fontSize: 20, fontWeight: "700" },
-  brand: { color: palette.ink, fontSize: 14, fontWeight: "700" },
-  city: {
-    color: palette.wine,
-    fontSize: 7,
-    fontWeight: "700",
-    letterSpacing: 1,
-    marginTop: 2,
-  },
-  headerActions: { alignItems: "center", flexDirection: "row", gap: 9 },
-  iconButton: {
-    alignItems: "center",
-    backgroundColor: palette.card,
-    borderColor: palette.line,
-    borderRadius: 10,
-    borderWidth: 1,
-    height: 34,
-    justifyContent: "center",
-    position: "relative",
-    width: 34,
-  },
-  badge: {
-    backgroundColor: palette.wine,
-    borderColor: palette.card,
-    borderRadius: 5,
-    borderWidth: 2,
-    height: 9,
-    position: "absolute",
-    right: 5,
-    top: 5,
-    width: 9,
-  },
-  avatar: {
-    alignItems: "center",
-    backgroundColor: palette.blush,
-    borderRadius: 17,
-    height: 34,
-    justifyContent: "center",
-    width: 34,
-  },
-  avatarText: { color: palette.wine, fontSize: 12, fontWeight: "700" },
-  kicker: {
-    color: palette.wine,
-    fontSize: 9,
-    fontWeight: "700",
-    letterSpacing: 1,
-    marginTop: 30,
-  },
-  title: { color: palette.ink, fontSize: 28, fontWeight: "700", marginTop: 5 },
-  subtitle: { color: palette.muted, fontSize: 12, marginTop: 4 },
-  hero: {
-    backgroundColor: palette.wine,
-    borderRadius: 16,
-    marginTop: 18,
-    padding: 15,
-  },
-  heroPressed: { backgroundColor: palette.wineDark },
-  heroTop: { flexDirection: "row", justifyContent: "space-between" },
-  heroKicker: {
-    color: "#EECED0",
-    fontSize: 8,
-    fontWeight: "700",
-    letterSpacing: 0.7,
-  },
-  heroRoute: { color: "#FFF", fontSize: 20, fontWeight: "700", marginTop: 5 },
-  heroMeta: { color: "#EFCFD1", fontSize: 10, marginTop: 3 },
-  livePill: {
-    alignItems: "center",
-    backgroundColor: "#8A434B",
-    borderRadius: 12,
-    flexDirection: "row",
-    gap: 5,
-    height: 24,
-    paddingHorizontal: 8,
-  },
-  liveDot: { backgroundColor: "#7FE0B8", borderRadius: 4, height: 7, width: 7 },
-  liveText: { color: "#FFF", fontSize: 8, fontWeight: "700" },
-  heroMiddle: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 14,
-    marginTop: 18,
-  },
-  arrivalBlock: { alignItems: "center", flexDirection: "row" },
-  arrivalNumber: {
-    color: "#FFF",
-    fontSize: 42,
-    fontWeight: "700",
-    lineHeight: 44,
-  },
-  arrivalUnit: { color: "#FFF", fontSize: 14, fontWeight: "700" },
-  arrivalLabel: { color: "#EFCFD1", fontSize: 9, marginTop: 2 },
-  miniMap: {
-    backgroundColor: "#8B4A52",
-    borderRadius: 10,
-    flex: 1,
-    height: 82,
-    overflow: "hidden",
-    position: "relative",
-  },
-  miniRoad: {
-    backgroundColor: "#A6676E",
-    height: 13,
-    left: -16,
-    position: "absolute",
-    top: 34,
-    transform: [{ rotate: "-18deg" }],
-    width: 190,
-  },
-  miniRoute: {
-    borderColor: "#F7D7D9",
-    borderRadius: 50,
-    borderWidth: 2,
-    height: 72,
-    left: 22,
-    position: "absolute",
-    top: 18,
-    transform: [{ rotate: "-15deg" }],
-    width: 112,
-  },
-  miniVan: {
-    alignItems: "center",
-    backgroundColor: palette.teal,
-    borderRadius: 8,
-    height: 24,
-    justifyContent: "center",
-    left: 64,
-    position: "absolute",
-    top: 29,
-    transform: [{ rotate: "-15deg" }],
-    width: 30,
-  },
-  miniPin: {
-    backgroundColor: "#FFF",
-    borderRadius: 5,
-    height: 8,
-    position: "absolute",
-    right: 15,
-    top: 15,
-    width: 8,
-  },
-  heroFooter: {
-    borderTopColor: "#95545B",
-    borderTopWidth: 1,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginTop: 15,
-    paddingTop: 10,
-  },
-  heroFooterText: { color: "#EFCFD1", fontSize: 9 },
-  heroLink: { color: "#FFF", fontSize: 9, fontWeight: "700" },
-  arrow: { fontSize: 13 },
-  search: {
-    alignItems: "center",
-    backgroundColor: palette.card,
-    borderColor: palette.line,
-    borderRadius: 10,
-    borderWidth: 1,
-    flexDirection: "row",
-    gap: 9,
-    marginTop: 12,
-    minHeight: 42,
-    paddingHorizontal: 12,
-  },
-  searchText: { color: palette.muted, flex: 1, fontSize: 11 },
-  sectionHeader: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginTop: 24,
-    marginBottom: 8,
-  },
-  sectionTitle: { color: palette.ink, fontSize: 16, fontWeight: "700" },
-  sectionLink: { color: palette.wine, fontSize: 10, fontWeight: "700" },
-  routeList: { gap: 7 },
-  routeRow: {
-    alignItems: "center",
-    backgroundColor: palette.card,
-    borderColor: palette.line,
-    borderRadius: 11,
-    borderWidth: 1,
-    flexDirection: "row",
-    gap: 10,
-    padding: 10,
-  },
-  rowHover: { backgroundColor: palette.blush, borderColor: palette.wine },
-  routeNumber: {
-    alignItems: "center",
-    borderRadius: 8,
-    height: 38,
-    justifyContent: "center",
-    width: 38,
-  },
-  routeNumberText: { color: "#FFF", fontSize: 13, fontWeight: "700" },
-  routeName: { color: palette.ink, fontSize: 11, fontWeight: "700" },
-  routeState: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 4,
-    marginTop: 5,
-  },
-  stateDot: { borderRadius: 4, height: 6, width: 6 },
-  stateText: { color: palette.muted, fontSize: 8 },
-  next: { alignItems: "flex-end", marginRight: 2 },
-  nextNumber: { color: palette.wine, fontSize: 16, fontWeight: "700" },
-  nextUnit: { color: palette.muted, fontSize: 8, marginTop: -2 },
-  quickRow: { flexDirection: "row", gap: 7, marginTop: 12 },
-  quickAction: {
-    alignItems: "center",
-    backgroundColor: palette.card,
-    borderColor: palette.line,
-    borderRadius: 10,
-    borderWidth: 1,
-    flex: 1,
-    gap: 6,
-    justifyContent: "center",
-    minHeight: 58,
-  },
-  quickHover: { backgroundColor: palette.blush, borderColor: palette.wine },
-  quickLabel: { color: palette.ink, fontSize: 9, fontWeight: "600" },
-  tip: {
-    alignItems: "center",
-    backgroundColor: palette.tealSoft,
-    borderRadius: 11,
-    flexDirection: "row",
-    gap: 9,
-    marginTop: 14,
-    padding: 11,
-  },
-  tipIcon: {
-    alignItems: "center",
-    backgroundColor: "#D1E8E4",
-    borderRadius: 8,
-    height: 29,
-    justifyContent: "center",
-    width: 29,
-  },
-  tipTitle: { color: palette.ink, fontSize: 10, fontWeight: "700" },
-  tipText: { color: palette.muted, fontSize: 9, marginTop: 2 },
-  proximityCard: {
-    alignItems: "center",
-    backgroundColor: palette.card,
-    borderColor: palette.line,
-    borderRadius: 10,
-    borderWidth: 1,
-    flexDirection: "row",
-    gap: 9,
-    padding: 10,
-  },
-  proximityIcon: {
-    alignItems: "center",
-    backgroundColor: palette.blush,
-    borderRadius: 8,
-    height: 29,
-    justifyContent: "center",
-    width: 29,
-  },
-  proximityTitle: { color: palette.ink, fontSize: 10, fontWeight: "700" },
-  proximityText: { color: palette.muted, fontSize: 8, marginTop: 3 },
-  toggle: {
-    backgroundColor: palette.wine,
-    borderRadius: 9,
-    height: 18,
-    justifyContent: "center",
-    paddingHorizontal: 2,
-    width: 31,
-  },
-  toggleThumb: {
-    alignSelf: "flex-end",
-    backgroundColor: "#FFFFFF",
-    borderRadius: 7,
-    height: 14,
-    width: 14,
-  },
-  emergencyCard: {
-    alignItems: "center",
-    backgroundColor: "#FFF0F0",
-    borderColor: "#F0D7D7",
-    borderRadius: 10,
-    borderWidth: 1,
-    flexDirection: "row",
-    gap: 9,
-    marginTop: 10,
-    padding: 10,
-  },
-  emergencyIcon: {
-    alignItems: "center",
-    backgroundColor: "#C64F59",
-    borderRadius: 7,
-    height: 29,
-    justifyContent: "center",
-    width: 29,
-  },
-  emergencyTitle: { color: "#9D3B45", fontSize: 10, fontWeight: "700" },
-  emergencyText: { color: palette.muted, fontSize: 8, marginTop: 3 },
-  helpButton: {
-    backgroundColor: "#C64F59",
-    borderRadius: 5,
-    paddingHorizontal: 8,
-    paddingVertical: 6,
-  },
-  helpText: { color: "#FFFFFF", fontSize: 8, fontWeight: "700" },
-  bottom: {
-    alignItems: "center",
-    backgroundColor: palette.card,
-    borderTopColor: palette.line,
-    borderTopWidth: 1,
-    bottom: 0,
-    flexDirection: "row",
-    justifyContent: "space-around",
-    left: 0,
-    paddingBottom: 7,
-    paddingTop: 8,
-    position: "absolute",
-    right: 0,
-  },
-  nav: {
-    alignItems: "center",
-    borderRadius: 9,
-    minWidth: 52,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-  },
-  navActive: { backgroundColor: palette.blush },
-  navHover: { backgroundColor: palette.tealSoft },
-  navText: { color: palette.muted, fontSize: 8, marginTop: 3 },
-  navTextActive: { color: palette.wine, fontWeight: "700" },
+  greetingRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 19 },
+  greetingRowWide: { marginBottom: 28 },
+  greetingCopy: { flex: 1, paddingRight: 12 },
+  greetingEyebrow: { color: C.mintDark, fontSize: 9, fontWeight: "900", letterSpacing: 1.2 },
+  greeting: { color: C.ink, fontSize: 26, fontWeight: "900", letterSpacing: -0.9, marginTop: 5 },
+  greetingWide: { fontSize: 34, letterSpacing: -1.1 },
+  greetingSub: { color: C.muted, fontSize: 12, lineHeight: 18, marginTop: 4 },
+  sunBadge: { width: 45, height: 45, backgroundColor: C.lime, borderRadius: 17, justifyContent: "center", alignItems: "center" },
+  columns: { gap: 21 },
+  columnsWide: { flexDirection: "row", alignItems: "flex-start", gap: 30 },
+  primaryColumn: { flex: 1.2 },
+  secondaryColumn: { flex: 0.8 },
+  secondaryWide: { paddingTop: 0 },
+  hero: { borderRadius: 25, backgroundColor: "#10182A", borderColor: "#382054", borderWidth: 1, padding: 22, overflow: "hidden" },
+  heroTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  liveLabel: { flexDirection: "row", alignItems: "center", gap: 7 },
+  liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: C.mint },
+  liveText: { color: "#B7CBC8", fontSize: 9, letterSpacing: 1, fontWeight: "800" },
+  heroTitle: { color: "#FFFFFF", fontSize: 24, fontWeight: "900", letterSpacing: -0.7, lineHeight: 29, marginTop: 18, maxWidth: 360 },
+  heroTitleWide: { fontSize: 29, lineHeight: 35, maxWidth: 520 },
+  heroSub: { color: "#B8CCCD", fontSize: 12, marginTop: 6 },
+  heroBottom: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 21, paddingVertical: 12, paddingHorizontal: 11, backgroundColor: "rgba(255,255,255,0.08)", borderRadius: 17 },
+  heroRoute: { flex: 1, flexDirection: "row", alignItems: "center", gap: 9 },
+  heroRouteTitle: { color: "#FFFFFF", fontSize: 12, fontWeight: "800" },
+  heroRouteSub: { color: "#B8CCCD", fontSize: 10, marginTop: 4 },
+  heroEta: { alignItems: "flex-end", minWidth: 61 },
+  heroEtaValue: { color: C.lime, fontSize: 21, fontWeight: "900" },
+  heroEtaUnit: { fontSize: 11 },
+  heroEtaLabel: { color: "#AABDBD", fontSize: 8, fontWeight: "800", letterSpacing: 0.7, marginTop: 2 },
+  heroCta: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 7, marginTop: 15 },
+  heroCtaText: { color: C.lime, fontSize: 12, fontWeight: "800" },
+  searchCard: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, paddingHorizontal: 15, marginTop: 15, backgroundColor: C.card, borderColor: C.line, borderWidth: 1, borderRadius: 17 },
+  searchInput: { flex: 1, color: C.ink, fontSize: 13, paddingVertical: 10 },
+  searchKeyboard: { width: 31, height: 31, borderRadius: 11, backgroundColor: C.canvas, alignItems: "center", justifyContent: "center" },
+  searchResults: { marginTop: 6, backgroundColor: C.card, borderRadius: 16, borderColor: C.line, borderWidth: 1, overflow: "hidden" },
+  searchResult: { minHeight: 56, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12, borderBottomWidth: 1, borderColor: C.line },
+  searchResultIcon: { width: 32, height: 32, borderRadius: 11, backgroundColor: C.mintSoft, alignItems: "center", justifyContent: "center" },
+  searchResultTitle: { color: C.ink, fontSize: 12, fontWeight: "800" },
+  searchResultSub: { color: C.muted, fontSize: 10, marginTop: 3 },
+  noResults: { color: C.muted, padding: 14, fontSize: 12 },
+  routeList: { backgroundColor: C.card, borderColor: C.line, borderWidth: 1, borderRadius: 21, paddingHorizontal: 13 },
+  routeRow: { minHeight: 74, flexDirection: "row", alignItems: "center", gap: 10, borderBottomWidth: 1, borderBottomColor: C.line },
+  routeRowInfo: { flex: 1, minWidth: 0 },
+  routeRowName: { color: C.ink, fontSize: 12, fontWeight: "800" },
+  routeRowDirection: { color: C.muted, fontWeight: "600" },
+  routeRowStops: { color: C.muted, fontSize: 10, marginTop: 5 },
+  etaTag: { alignItems: "flex-end", minWidth: 47 },
+  etaValue: { color: C.ink, fontSize: 14, fontWeight: "900" },
+  etaCaption: { color: C.muted, fontSize: 7, fontWeight: "800", letterSpacing: 0.5, marginTop: 2 },
+  pressed: { opacity: 0.83 },
+  favoriteCard: { backgroundColor: C.mintSoft, borderRadius: 21, padding: 16, marginBottom: 10 },
+  favoriteTop: { flexDirection: "row", alignItems: "center", gap: 8 },
+  favoriteIcon: { width: 28, height: 28, borderRadius: 10, backgroundColor: C.mintSoft, alignItems: "center", justifyContent: "center" },
+  favoriteCaption: { flex: 1, color: C.mintDark, fontSize: 8, fontWeight: "900", letterSpacing: 0.9 },
+  favoriteTitle: { color: C.ink, fontSize: 15, fontWeight: "900", marginTop: 15 },
+  arrowText: { color: C.mintDark },
+  favoriteSub: { color: C.muted, fontSize: 10, marginTop: 5 },
+  favoriteFoot: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 7, marginTop: 14 },
+  favoriteLink: { color: C.mintDark, fontSize: 11, fontWeight: "900" },
+  emptyFavorite: { marginBottom: 10 },
+  emptyIcon: { width: 34, height: 34, borderRadius: 12, backgroundColor: C.mintSoft, alignItems: "center", justifyContent: "center" },
+  emptyTitle: { color: C.ink, fontSize: 13, fontWeight: "800", marginTop: 10 },
+  emptyText: { color: C.muted, fontSize: 11, lineHeight: 16, marginTop: 4 },
+  inlineLink: { color: C.mintDark, fontSize: 11, fontWeight: "800", marginTop: 12 },
+  tipCard: { borderRadius: 21, backgroundColor: C.navy, padding: 17, marginTop: 8 },
+  tipHead: { flexDirection: "row", alignItems: "center", gap: 8 },
+  tipIcon: { width: 29, height: 29, borderRadius: 10, backgroundColor: C.lime, alignItems: "center", justifyContent: "center" },
+  tipEyebrow: { color: C.lime, fontSize: 9, fontWeight: "900", letterSpacing: 1, flex: 1 },
+  demoPill: { backgroundColor: "rgba(255,255,255,0.13)", borderRadius: 8, paddingHorizontal: 7, paddingVertical: 4 },
+  demoText: { color: "#D3DEDB", fontSize: 7, fontWeight: "900" },
+  tipTitle: { color: "#FFFFFF", fontSize: 16, fontWeight: "900", marginTop: 14 },
+  tipBody: { color: "#B8CCCD", fontSize: 11, lineHeight: 16, marginTop: 6 },
+  tipAction: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 7, marginTop: 14 },
+  tipActionText: { color: C.lime, fontSize: 11, fontWeight: "800" },
+  driverLink: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, borderRadius: 18, padding: 13, marginTop: 12 },
+  driverIcon: { width: 36, height: 36, borderRadius: 13, backgroundColor: C.lime, justifyContent: "center", alignItems: "center" },
+  driverTitle: { color: C.ink, fontSize: 11, fontWeight: "800" },
+  driverSub: { color: C.muted, fontSize: 9, marginTop: 3 },
+  footerNote: { color: C.muted, fontSize: 9, lineHeight: 14, marginTop: 17, textAlign: "center" },
 });

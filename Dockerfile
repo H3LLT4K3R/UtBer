@@ -2,6 +2,9 @@ FROM node:22-alpine AS builder
 
 WORKDIR /app
 
+ARG EXPO_PUBLIC_API_URL=""
+ENV EXPO_PUBLIC_API_URL=${EXPO_PUBLIC_API_URL}
+
 COPY package*.json ./
 RUN npm ci
 

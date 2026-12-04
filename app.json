@@ -8,11 +8,13 @@
     "scheme": "utber",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/expo.icon",
+      "bundleIdentifier": "com.utber.app"
     },
     "android": {
+      "package": "com.utber.app",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#080B16",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -26,9 +28,16 @@
     "plugins": [
       "expo-router",
       [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Comparte la ubicacion GPS mientras el conductor tiene un recorrido activo.",
+          "locationAlwaysAndWhenInUsePermission": "Permite que UtBer encuentre la parada mas cercana."
+        }
+      ],
+      [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
+          "backgroundColor": "#080B16",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }

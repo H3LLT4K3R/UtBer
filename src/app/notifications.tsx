@@ -1,287 +1,60 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-
-const colors = {
-  bg: "#F8F6F4",
-  card: "#FFFFFF",
-  ink: "#241F20",
-  muted: "#867B7A",
-  line: "#E8E1DE",
-  wine: "#722F37",
-  soft: "#F4E8E7",
-  teal: "#287C75",
-  tealSoft: "#E6F1EF",
-};
+import React from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { AppScaffold, C, Card, PageHeading, SectionHeading, TopBar } from "@/components/utber-ui";
+import { routes, useTransit } from "@/services/transit-context";
 
 export default function NotificationsScreen() {
+  const { notices, markNoticesRead, alerts, setRouteAlert } = useTransit();
+  const unread = notices.filter((notice) => !notice.read).length;
+  const activeAlerts = routes.filter((route) => alerts[route.number] !== undefined && alerts[route.number] !== null);
   return (
-    <SafeAreaView style={styles.safe}>
-      <ScrollView
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-      >
-        <View style={styles.header}>
-          <Pressable onPress={() => router.back()} style={styles.back}>
-            <Ionicons color={colors.wine} name="arrow-back" size={19} />
-          </Pressable>
-          <View>
-            <Text style={styles.eyebrow}>UTBER</Text>
-            <Text style={styles.title}>Avisos</Text>
-          </View>
-          <View style={styles.unread}>
-            <Text style={styles.unreadText}>2 nuevos</Text>
-          </View>
-        </View>
-        <View style={styles.highlight}>
-          <View style={styles.highlightIcon}>
-            <Ionicons color={colors.teal} name="notifications" size={18} />
-          </View>
-          <View style={styles.flex}>
-            <Text style={styles.highlightTitle}>Tus avisos están activos</Text>
-            <Text style={styles.highlightText}>
-              Te avisaremos cuando una combi esté cerca.
-            </Text>
-          </View>
-          <Ionicons color={colors.teal} name="checkmark-circle" size={18} />
-        </View>
-        <Text style={styles.section}>HOY</Text>
-        <Notice
-          icon="bus-outline"
-          title="Ruta 100 está cerca"
-          detail="La unidad UT-24 llegará a Mercado Municipal en 3 min."
-          time="Hace 1 min"
-          unread
-        />
-        <Notice
-          icon="time-outline"
-          title="Recordatorio de viaje"
-          detail="Tu aviso para la Ruta 13 está programado a 1 km."
-          time="Hace 18 min"
-          unread
-        />
-        <Text style={styles.section}>AYER</Text>
-        <Notice
-          icon="information-circle-outline"
-          title="Servicio normal"
-          detail="Las rutas 100, 13 y UT operan con frecuencia habitual."
-          time="Ayer, 7:42 PM"
-        />
-      </ScrollView>
-      <View style={styles.bottom}>
-        <Nav
-          icon="home-outline"
-          label="Inicio"
-          onPress={() => router.push("/")}
-        />
-        <Nav
-          icon="git-branch-outline"
-          label="Rutas"
-          onPress={() => router.push("/routes")}
-        />
-        <Nav
-          icon="map-outline"
-          label="Mapa"
-          onPress={() => router.push("/map")}
-        />
-        <Nav
-          active
-          icon="notifications-outline"
-          label="Avisos"
-          onPress={() => undefined}
-        />
-      </View>
-    </SafeAreaView>
-  );
-}
+    <AppScaffold activeTab="more">
+      <TopBar section="avisos" back />
+      <View style={styles.headingRow}><View style={{ flex: 1 }}><PageHeading eyebrow="Tu viaje, en orden" title="Notificaciones" description="Avisos y novedades de tus trayectos UtBer." /></View>{unread ? <Pressable onPress={markNoticesRead} style={styles.readButton}><Text style={styles.readText}>Marcar leídas</Text></Pressable> : null}</View>
 
-function Notice({
-  icon,
-  title,
-  detail,
-  time,
-  unread,
-}: {
-  icon: "bus-outline" | "time-outline" | "information-circle-outline";
-  title: string;
-  detail: string;
-  time: string;
-  unread?: boolean;
-}) {
-  return (
-    <Pressable
-      style={({ hovered }) => [
-        styles.notice,
-        hovered ? styles.noticeHover : null,
-      ]}
-    >
-      <View style={styles.noticeIcon}>
-        <Ionicons color={colors.wine} name={icon} size={18} />
-      </View>
-      <View style={styles.flex}>
-        <View style={styles.noticeTitleRow}>
-          <Text style={styles.noticeTitle}>{title}</Text>
-          {unread ? <View style={styles.unreadDot} /> : null}
-        </View>
-        <Text style={styles.noticeDetail}>{detail}</Text>
-        <Text style={styles.noticeTime}>{time}</Text>
-      </View>
-      <Ionicons color={colors.muted} name="chevron-forward" size={15} />
-    </Pressable>
-  );
-}
-function Nav({
-  active,
-  icon,
-  label,
-  onPress,
-}: {
-  active?: boolean;
-  icon:
-    | "home-outline"
-    | "git-branch-outline"
-    | "map-outline"
-    | "notifications-outline";
-  label: string;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      style={({ hovered }) => [
-        styles.nav,
-        active ? styles.navActive : null,
-        hovered ? styles.navHover : null,
-      ]}
-    >
-      <Ionicons
-        color={active ? colors.wine : colors.muted}
-        name={icon}
-        size={17}
-      />
-      <Text style={[styles.navText, active ? styles.navTextActive : null]}>
-        {label}
-      </Text>
-    </Pressable>
+      <SectionHeading title="Tus alertas de llegada" action="Ver mapa" onAction={() => router.push("/map")} />
+      {activeAlerts.length ? <View style={styles.alertList}>{activeAlerts.map((route) => <Card key={route.number} style={styles.alertCard}><View style={[styles.alertIcon, { backgroundColor: `${route.color}22` }]}><Ionicons name="notifications" size={17} color={route.color} /></View><View style={{ flex: 1 }}><Text style={styles.alertTitle}>Ruta {route.number} · {route.name}</Text><Text style={styles.alertSub}>Aviso en la app a {alerts[route.number]} min de llegada</Text></View><Pressable onPress={() => setRouteAlert(route.number, null)} style={styles.pauseButton}><Text style={styles.pauseText}>Pausar</Text></Pressable></Card>)}</View> : <Card style={styles.emptyAlert}><View style={styles.emptyAlertIcon}><Ionicons name="alarm-outline" size={18} color={C.mintDark} /></View><View style={{ flex: 1 }}><Text style={styles.emptyAlertTitle}>Todavía no tienes avisos</Text><Text style={styles.emptyAlertBody}>Activa una alerta desde el mapa y UtBer la guardará aquí.</Text></View><Pressable onPress={() => router.push("/map")}><Ionicons name="arrow-forward" size={17} color={C.mintDark} /></Pressable></Card>}
+
+      <SectionHeading title="Actividad reciente" />
+      {notices.length ? <View style={styles.noticeList}>{notices.map((notice, index) => <View key={notice.id} style={[styles.noticeRow, !notice.read && styles.noticeUnread]}><View style={[styles.noticeIcon, index === 0 ? styles.noticeIconMint : null]}><Ionicons name={index === 0 ? "sparkles" : "information-circle-outline"} size={16} color={index === 0 ? C.mintDark : C.muted} /></View><View style={{ flex: 1 }}><View style={styles.noticeTop}><Text style={styles.noticeTitle}>{notice.title}</Text><Text style={styles.noticeTime}>{notice.time}</Text></View><Text style={styles.noticeBody}>{notice.body}</Text></View>{!notice.read ? <View style={styles.unreadDot} /> : null}</View>)}</View> : <Card style={styles.emptyNotices}><Ionicons name="checkmark-done-circle-outline" size={27} color={C.mintDark} /><Text style={styles.emptyNoticeTitle}>Todo al día</Text><Text style={styles.emptyNoticeBody}>No tienes avisos nuevos.</Text></Card>}
+
+      <View style={styles.permissionCard}><View style={styles.permissionIcon}><Ionicons name="phone-portrait-outline" size={18} color="#FFFFFF" /></View><View style={{ flex: 1 }}><Text style={styles.permissionTitle}>Avisos dentro de la app</Text><Text style={styles.permissionBody}>La beta guarda tus preferencias y muestra novedades mientras la app está abierta. Las notificaciones del sistema se activarán en otra etapa.</Text></View></View>
+    </AppScaffold>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: {
-    flex: 1,
-    backgroundColor: colors.bg,
-    maxWidth: 520,
-    width: "100%",
-    alignSelf: "center",
-  },
-  content: { padding: 16, paddingBottom: 82 },
-  flex: { flex: 1 },
-  header: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 11,
-    paddingVertical: 8,
-  },
-  back: {
-    alignItems: "center",
-    height: 30,
-    justifyContent: "center",
-    width: 30,
-  },
-  eyebrow: {
-    color: colors.wine,
-    fontSize: 8,
-    fontWeight: "700",
-    letterSpacing: 1,
-  },
-  title: { color: colors.ink, fontSize: 20, fontWeight: "700", marginTop: 2 },
-  unread: {
-    backgroundColor: colors.soft,
-    borderRadius: 12,
-    marginLeft: "auto",
-    paddingHorizontal: 9,
-    paddingVertical: 5,
-  },
-  unreadText: { color: colors.wine, fontSize: 9, fontWeight: "700" },
-  highlight: {
-    alignItems: "center",
-    backgroundColor: colors.tealSoft,
-    borderRadius: 11,
-    flexDirection: "row",
-    gap: 10,
-    marginTop: 16,
-    padding: 12,
-  },
-  highlightIcon: {
-    alignItems: "center",
-    backgroundColor: "#D1E8E4",
-    borderRadius: 9,
-    height: 32,
-    justifyContent: "center",
-    width: 32,
-  },
-  highlightTitle: { color: colors.ink, fontSize: 11, fontWeight: "700" },
-  highlightText: { color: colors.muted, fontSize: 9, marginTop: 3 },
-  section: {
-    color: colors.muted,
-    fontSize: 9,
-    fontWeight: "700",
-    letterSpacing: 0.8,
-    marginBottom: 8,
-    marginTop: 24,
-  },
-  notice: {
-    alignItems: "center",
-    backgroundColor: colors.card,
-    borderColor: colors.line,
-    borderRadius: 10,
-    borderWidth: 1,
-    flexDirection: "row",
-    gap: 10,
-    marginBottom: 7,
-    padding: 11,
-  },
-  noticeHover: { backgroundColor: colors.soft, borderColor: colors.wine },
-  noticeIcon: {
-    alignItems: "center",
-    backgroundColor: colors.soft,
-    borderRadius: 9,
-    height: 32,
-    justifyContent: "center",
-    width: 32,
-  },
-  noticeTitleRow: { alignItems: "center", flexDirection: "row", gap: 6 },
-  noticeTitle: { color: colors.ink, fontSize: 11, fontWeight: "700" },
-  unreadDot: {
-    backgroundColor: colors.wine,
-    borderRadius: 4,
-    height: 6,
-    width: 6,
-  },
-  noticeDetail: {
-    color: colors.muted,
-    fontSize: 9,
-    lineHeight: 13,
-    marginTop: 3,
-  },
-  noticeTime: { color: colors.muted, fontSize: 8, marginTop: 5 },
-  bottom: {
-    alignItems: "center",
-    backgroundColor: colors.card,
-    borderTopColor: colors.line,
-    borderTopWidth: 1,
-    bottom: 0,
-    flexDirection: "row",
-    justifyContent: "space-around",
-    left: 0,
-    paddingVertical: 8,
-    position: "absolute",
-    right: 0,
-  },
-  nav: { alignItems: "center", borderRadius: 9, minWidth: 52, padding: 4 },
-  navActive: { backgroundColor: colors.soft },
-  navHover: { backgroundColor: colors.tealSoft },
-  navText: { color: colors.muted, fontSize: 8, marginTop: 3 },
-  navTextActive: { color: colors.wine, fontWeight: "700" },
+  headingRow: { flexDirection: "row", alignItems: "flex-start", gap: 7 },
+  readButton: { paddingHorizontal: 10, paddingVertical: 8, borderRadius: 11, backgroundColor: C.mintSoft, marginTop: 17 },
+  readText: { color: C.mintDark, fontSize: 8, fontWeight: "900" },
+  alertList: { gap: 8 },
+  alertCard: { padding: 12, borderRadius: 17, flexDirection: "row", alignItems: "center", gap: 9 },
+  alertIcon: { height: 34, width: 34, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  alertTitle: { color: C.ink, fontSize: 10, fontWeight: "800" },
+  alertSub: { color: C.muted, fontSize: 8, marginTop: 4 },
+  pauseButton: { paddingHorizontal: 8, paddingVertical: 6, backgroundColor: C.canvas, borderRadius: 9 },
+  pauseText: { color: C.muted, fontSize: 8, fontWeight: "800" },
+  emptyAlert: { flexDirection: "row", alignItems: "center", gap: 10, padding: 13, borderRadius: 17 },
+  emptyAlertIcon: { height: 34, width: 34, borderRadius: 12, backgroundColor: C.mintSoft, alignItems: "center", justifyContent: "center" },
+  emptyAlertTitle: { color: C.ink, fontSize: 10, fontWeight: "800" },
+  emptyAlertBody: { color: C.muted, fontSize: 8, lineHeight: 12, marginTop: 3 },
+  noticeList: { backgroundColor: C.card, borderColor: C.line, borderWidth: 1, borderRadius: 19, overflow: "hidden" },
+  noticeRow: { minHeight: 78, flexDirection: "row", alignItems: "flex-start", gap: 10, padding: 13, borderBottomWidth: 1, borderColor: C.line },
+  noticeUnread: { backgroundColor: C.mintSoft },
+  noticeIcon: { width: 32, height: 32, borderRadius: 11, backgroundColor: C.canvas, alignItems: "center", justifyContent: "center" },
+  noticeIconMint: { backgroundColor: C.mintSoft },
+  noticeTop: { flexDirection: "row", alignItems: "center", gap: 7 },
+  noticeTitle: { flex: 1, color: C.ink, fontSize: 10, fontWeight: "900" },
+  noticeTime: { color: C.muted, fontSize: 8 },
+  noticeBody: { color: C.muted, fontSize: 9, lineHeight: 14, marginTop: 4 },
+  unreadDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: C.mint, marginTop: 5 },
+  emptyNotices: { alignItems: "center", padding: 20 },
+  emptyNoticeTitle: { color: C.ink, fontWeight: "900", fontSize: 12, marginTop: 8 },
+  emptyNoticeBody: { color: C.muted, fontSize: 9, marginTop: 3 },
+  permissionCard: { flexDirection: "row", alignItems: "center", gap: 10, padding: 13, backgroundColor: C.mintSoft, borderRadius: 16, marginTop: 18 },
+  permissionIcon: { height: 35, width: 35, borderRadius: 12, backgroundColor: C.lime, alignItems: "center", justifyContent: "center" },
+  permissionTitle: { color: C.ink, fontSize: 10, fontWeight: "900" },
+  permissionBody: { color: C.muted, fontSize: 8, lineHeight: 13, marginTop: 3 },
 });

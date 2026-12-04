@@ -1,364 +1,136 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import React from "react";
-import {
-    Alert,
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    View,
-} from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { C } from "@/components/utber-ui";
+import { useTransit } from "@/services/transit-context";
 
-const colors = {
-  bg: "#FDF8F8",
-  white: "#FFFFFF",
-  primary: "#722F37",
-  dark: "#542329",
-  text: "#1B0D0F",
-  muted: "#8E6F73",
-  soft: "#F8F0F1",
-  border: "#F0E4E5",
-};
+const roleOptions: { id: "user" | "driver"; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
+  { id: "user", label: "Pasajero", icon: "person-outline" },
+  { id: "driver", label: "Conductor", icon: "bus-outline" },
+];
 
 export default function LoginScreen() {
+  const { signIn } = useTransit();
   const [role, setRole] = React.useState<"user" | "driver">("user");
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [visible, setVisible] = React.useState(false);
-  const submit = () =>
-    email && password
-      ? role === "driver"
-        ? router.replace("/driver")
-        : Alert.alert("Bienvenido", "Sesión iniciada en UtBer.")
-      : Alert.alert(
-          "Datos incompletos",
-          "Ingresa tu correo o teléfono y contraseña.",
-        );
+  const [loading, setLoading] = React.useState(false);
+  const [error, setError] = React.useState("");
+
+  const submit = async () => {
+    if (!email.trim() || !password) {
+      setError("Escribe tu correo y contraseña para continuar.");
+      return;
+    }
+    setLoading(true);
+    setError("");
+    try {
+      const user = await signIn(email.trim(), password, role);
+      router.replace(user.role === "admin" ? "/admin" : user.role === "driver" ? "/driver" : "/");
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "No se pudo iniciar sesión.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <SafeAreaView style={styles.safe}>
-      <ScrollView
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
-      >
-        <View style={styles.logo}>
-          <Text style={styles.logoText}>U</Text>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <View style={styles.header}>
+          <View style={styles.logo}><Ionicons name="navigate" size={23} color="#FFFFFF" /></View>
+          <View style={styles.brandBlock}><Text style={styles.brand}>utber</Text><Text style={styles.brandSub}>MOVILIDAD URBANA</Text></View>
         </View>
-        <View style={styles.pill}>
-          <View style={styles.dot} />
-          <Text style={styles.pillText}>TRANSPORTE URBANO</Text>
-        </View>
-        <Text style={styles.brand}>UtBer Movilidad Urbana</Text>
-        <Text style={styles.title}>¡Hola de nuevo!</Text>
-        <Text style={styles.subtitle}>
-          Consulta rutas, paradas y combis en la ciudad.
-        </Text>
-        <View style={styles.roles}>
-          <Role
-            active={role === "user"}
-            icon="person-outline"
-            label="Estudiante"
-            onPress={() => setRole("user")}
-          />
-          <Role
-            active={role === "driver"}
-            icon="bus-outline"
-            label="Chofer"
-            onPress={() => setRole("driver")}
-          />
-        </View>
-        <Text style={styles.label}>CORREO O TELÉFONO</Text>
-        <Field icon="person-outline">
-          <TextInput
-            autoCapitalize="none"
-            keyboardType="email-address"
-            onChangeText={setEmail}
-            placeholder="ejemplo@correo.com o 249 123 4567"
-            placeholderTextColor="#C8AEB1"
-            style={styles.input}
-            value={email}
-          />
-        </Field>
-        <View style={styles.labelRow}>
-          <Text style={styles.label}>CONTRASEÑA</Text>
-          <Pressable>
-            <Text style={styles.link}>¿La olvidaste?</Text>
-          </Pressable>
-        </View>
-        <Field icon="lock-closed-outline">
-          <TextInput
-            onChangeText={setPassword}
-            placeholder="••••••••••••"
-            placeholderTextColor="#C8AEB1"
-            secureTextEntry={!visible}
-            style={styles.input}
-            value={password}
-          />
-          <Pressable onPress={() => setVisible(!visible)}>
-            <Ionicons
-              color={colors.primary}
-              name={visible ? "eye-off-outline" : "eye-outline"}
-              size={19}
-            />
-          </Pressable>
-        </Field>
-        <View style={styles.notice}>
-          <View style={styles.noticeIcon}>
-            <Ionicons
-              color={colors.primary}
-              name="shield-checkmark-outline"
-              size={16}
-            />
+        <View style={styles.rule} />
+        <Text style={styles.kicker}>RED DE TRANSPORTE LOCAL</Text>
+        <Text style={styles.title}>Tu ciudad, más cerca.</Text>
+        <Text style={styles.subtitle}>Consulta rutas, paradas y unidades en tiempo real.</Text>
+
+        <View style={styles.rolePanel}>
+          <Text style={styles.label}>ENTRAR COMO</Text>
+          <View style={styles.roles}>
+            {roleOptions.map((option) => {
+              const active = role === option.id;
+              return <Pressable key={option.id} onPress={() => { setRole(option.id); setError(""); }} style={[styles.role, active && styles.roleActive]}>
+                <Ionicons name={option.icon} size={16} color={active ? "#FFFFFF" : C.muted} />
+                <Text style={[styles.roleText, active && styles.roleTextActive]}>{option.label}</Text>
+              </Pressable>;
+            })}
           </View>
-          <Text style={styles.noticeText}>
-            <Text style={styles.bold}>Validación automática</Text>
-            {"\n"}Ubica tu combi y consulta su llegada en tiempo real.
-          </Text>
         </View>
-        <Pressable
-          onPress={submit}
-          style={({ pressed }) => [
-            styles.button,
-            pressed ? styles.pressed : null,
-          ]}
-        >
-          <Text style={styles.buttonText}>Iniciar sesión →</Text>
+
+        <Text style={styles.label}>CORREO ELECTRÓNICO</Text>
+        <Field icon="mail-outline">
+          <TextInput autoCapitalize="none" autoComplete="email" keyboardType="email-address" onChangeText={setEmail} placeholder="nombre@correo.com" placeholderTextColor={C.muted} style={styles.input} value={email} />
+        </Field>
+
+        <View style={styles.labelRow}><Text style={styles.label}>CONTRASEÑA</Text><Pressable onPress={() => setError("Solicita un restablecimiento al equipo de UtBer.")}><Text style={styles.link}>¿La olvidaste?</Text></Pressable></View>
+        <Field icon="lock-closed-outline">
+          <TextInput autoComplete="password" onChangeText={setPassword} placeholder="Tu contraseña" placeholderTextColor={C.muted} secureTextEntry={!visible} style={styles.input} value={password} />
+          <Pressable onPress={() => setVisible((current) => !current)} accessibilityLabel={visible ? "Ocultar contraseña" : "Mostrar contraseña"}><Ionicons color={C.muted} name={visible ? "eye-off-outline" : "eye-outline"} size={19} /></Pressable>
+        </Field>
+
+        <View style={styles.notice}><View style={styles.noticeIcon}><Ionicons color={C.mint} name="shield-checkmark-outline" size={16} /></View><Text style={styles.noticeText}><Text style={styles.bold}>Acceso seguro</Text>{"\n"}Tu sesión se mantiene en este dispositivo.</Text></View>
+        {error ? <View style={styles.errorBox}><Ionicons name="alert-circle-outline" size={17} color={C.danger} /><Text style={styles.errorText}>{error}</Text></View> : null}
+
+        <Pressable onPress={() => { void submit(); }} disabled={loading} style={({ pressed }) => [styles.button, loading && styles.buttonDisabled, pressed && styles.pressed]}>
+          {loading ? <ActivityIndicator color="#FFFFFF" /> : <><Text style={styles.buttonText}>Iniciar sesión</Text><Ionicons name="arrow-forward" size={18} color="#FFFFFF" /></>}
         </Pressable>
-        <View style={styles.divider}>
-          <View style={styles.line} />
-          <Text style={styles.dividerText}>O ACCEDE CON TU</Text>
-          <View style={styles.line} />
-        </View>
-        <Pressable style={styles.sso}>
-          <Ionicons color={colors.primary} name="qr-code-outline" size={17} />
-          <Text style={styles.ssoText}>Acceso rápido con tu cuenta UtBer</Text>
-        </Pressable>
-        <View style={styles.status}>
-          <View style={styles.dot} />
-          <Text style={styles.statusText}>
-            14 unidades activas en Tecamachalco
-          </Text>
-        </View>
-        <View style={styles.register}>
-          <Text style={styles.muted}>¿No tienes cuenta?</Text>
-          <Pressable onPress={() => router.push("/register")}>
-            <Text style={styles.link}> Regístrate aquí ›</Text>
-          </Pressable>
-        </View>
+
+        <View style={styles.divider}><View style={styles.line} /><Text style={styles.dividerText}>TRANSPORTE PARA TODAS LAS PERSONAS</Text><View style={styles.line} /></View>
+        <View style={styles.status}><View style={styles.statusDot} /><Text style={styles.statusText}>Servicio activo en Tecamachalco y alrededores</Text></View>
+        <View style={styles.register}><Text style={styles.muted}>¿Aún no tienes cuenta?</Text><Pressable onPress={() => router.push("/register")}><Text style={styles.link}> Crear cuenta</Text></Pressable></View>
       </ScrollView>
     </SafeAreaView>
   );
 }
 
-function Role({
-  active,
-  icon,
-  label,
-  onPress,
-}: {
-  active: boolean;
-  icon: "person-outline" | "bus-outline";
-  label: string;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      style={[styles.role, active ? styles.activeRole : null]}
-    >
-      <Ionicons
-        color={active ? "#FFF" : colors.primary}
-        name={icon}
-        size={16}
-      />
-      <Text style={[styles.roleText, active ? styles.activeRoleText : null]}>
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
-function Field({
-  children,
-  icon,
-}: {
-  children: React.ReactNode;
-  icon: "person-outline" | "lock-closed-outline";
-}) {
-  return (
-    <View style={styles.field}>
-      <Ionicons color={colors.muted} name={icon} size={17} />
-      {children}
-    </View>
-  );
+function Field({ children, icon }: { children: React.ReactNode; icon: keyof typeof Ionicons.glyphMap }) {
+  return <View style={styles.field}><Ionicons color={C.muted} name={icon} size={17} />{children}</View>;
 }
 
 const styles = StyleSheet.create({
-  safe: {
-    flex: 1,
-    backgroundColor: colors.bg,
-    maxWidth: 360,
-    width: "100%",
-    alignSelf: "center",
-  },
-  content: { flexGrow: 1, padding: 18, paddingTop: 20 },
-  logo: {
-    alignItems: "center",
-    alignSelf: "center",
-    backgroundColor: colors.primary,
-    borderRadius: 8,
-    height: 48,
-    justifyContent: "center",
-    width: 48,
-  },
-  logoText: { color: "#FFF", fontSize: 26, fontWeight: "700" },
-  pill: {
-    alignItems: "center",
-    alignSelf: "center",
-    backgroundColor: colors.soft,
-    borderRadius: 16,
-    flexDirection: "row",
-    gap: 5,
-    marginTop: 13,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-  },
-  dot: {
-    backgroundColor: colors.primary,
-    borderRadius: 5,
-    height: 7,
-    width: 7,
-  },
-  pillText: { color: colors.primary, fontSize: 9, fontWeight: "700" },
-  brand: {
-    color: colors.primary,
-    fontSize: 11,
-    textAlign: "center",
-    marginTop: 5,
-  },
-  title: {
-    color: colors.text,
-    fontSize: 21,
-    fontWeight: "700",
-    marginTop: 18,
-    textAlign: "center",
-  },
-  subtitle: {
-    color: colors.muted,
-    fontSize: 11,
-    marginTop: 4,
-    textAlign: "center",
-  },
-  roles: {
-    backgroundColor: colors.soft,
-    borderRadius: 6,
-    flexDirection: "row",
-    marginTop: 17,
-    padding: 3,
-  },
-  role: {
-    alignItems: "center",
-    borderRadius: 4,
-    flex: 1,
-    flexDirection: "row",
-    gap: 6,
-    justifyContent: "center",
-    minHeight: 34,
-  },
-  activeRole: { backgroundColor: colors.primary },
-  roleText: { color: colors.primary, fontSize: 12 },
-  activeRoleText: { color: "#FFF", fontWeight: "700" },
-  label: {
-    color: colors.primary,
-    fontSize: 9,
-    fontWeight: "700",
-    letterSpacing: 0.4,
-    marginBottom: 6,
-    marginTop: 17,
-  },
-  labelRow: {
-    alignItems: "flex-end",
-    flexDirection: "row",
-    justifyContent: "space-between",
-  },
-  link: { color: colors.primary, fontSize: 10, fontWeight: "700" },
-  field: {
-    alignItems: "center",
-    backgroundColor: colors.white,
-    borderColor: colors.border,
-    borderRadius: 7,
-    borderWidth: 1,
-    flexDirection: "row",
-    gap: 9,
-    minHeight: 42,
-    paddingHorizontal: 11,
-  },
-  input: { color: colors.text, flex: 1, fontSize: 12, minHeight: 40 },
-  notice: {
-    alignItems: "center",
-    backgroundColor: colors.soft,
-    borderRadius: 7,
-    flexDirection: "row",
-    gap: 9,
-    marginTop: 15,
-    padding: 10,
-  },
-  noticeIcon: {
-    alignItems: "center",
-    backgroundColor: colors.soft,
-    borderRadius: 12,
-    height: 25,
-    justifyContent: "center",
-    width: 25,
-  },
-  noticeText: { color: colors.muted, flex: 1, fontSize: 9, lineHeight: 13 },
-  bold: { color: colors.primary, fontWeight: "700" },
-  button: {
-    alignItems: "center",
-    backgroundColor: colors.primary,
-    borderRadius: 6,
-    justifyContent: "center",
-    marginTop: 16,
-    minHeight: 42,
-  },
-  pressed: { backgroundColor: colors.dark },
-  buttonText: { color: "#FFF", fontSize: 12, fontWeight: "700" },
-  divider: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 8,
-    marginVertical: 15,
-  },
-  line: { backgroundColor: colors.border, flex: 1, height: 1 },
-  dividerText: { color: colors.primary, fontSize: 9, fontWeight: "700" },
-  sso: {
-    alignItems: "center",
-    backgroundColor: colors.white,
-    borderColor: colors.border,
-    borderRadius: 7,
-    borderWidth: 1,
-    flexDirection: "row",
-    gap: 9,
-    justifyContent: "center",
-    minHeight: 42,
-  },
-  ssoText: { color: colors.text, fontSize: 11, fontWeight: "600" },
-  status: {
-    alignItems: "center",
-    backgroundColor: colors.soft,
-    borderRadius: 6,
-    flexDirection: "row",
-    gap: 7,
-    marginTop: 10,
-    padding: 8,
-  },
-  statusText: { color: colors.primary, fontSize: 10 },
-  muted: { color: colors.muted, fontSize: 11 },
-  register: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "center",
-    marginTop: 23,
-  },
+  safe: { flex: 1, width: "100%", backgroundColor: C.canvas },
+  content: { flexGrow: 1, width: "100%", maxWidth: 540, alignSelf: "center", paddingHorizontal: 24, paddingVertical: 26 },
+  header: { flexDirection: "row", alignItems: "center", gap: 12 },
+  logo: { width: 45, height: 45, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: C.lime },
+  brandBlock: { gap: 1 },
+  brand: { color: C.ink, fontSize: 25, fontWeight: "800", letterSpacing: -1 },
+  brandSub: { color: C.muted, fontSize: 9, fontWeight: "700", letterSpacing: 1.3 },
+  rule: { height: 1, backgroundColor: C.line, marginTop: 23, marginBottom: 28 },
+  kicker: { color: C.mint, fontSize: 10, fontWeight: "800", letterSpacing: 1.4 },
+  title: { color: C.ink, fontSize: 32, fontWeight: "800", letterSpacing: -1.1, marginTop: 8 },
+  subtitle: { color: C.muted, fontSize: 14, lineHeight: 20, marginTop: 6 },
+  rolePanel: { marginTop: 28 },
+  label: { color: C.muted, fontSize: 10, fontWeight: "800", letterSpacing: 0.9, marginBottom: 8 },
+  roles: { flexDirection: "row", gap: 7, padding: 4, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, borderRadius: 14 },
+  role: { flex: 1, minHeight: 39, borderRadius: 10, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
+  roleActive: { backgroundColor: C.lime },
+  roleText: { color: C.muted, fontSize: 11, fontWeight: "700" },
+  roleTextActive: { color: "#FFFFFF" },
+  labelRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 19 },
+  link: { color: C.mint, fontSize: 11, fontWeight: "800" },
+  field: { minHeight: 50, borderRadius: 12, borderWidth: 1, borderColor: C.line, backgroundColor: C.card, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 10 },
+  input: { flex: 1, minHeight: 48, color: C.ink, fontSize: 13 },
+  notice: { marginTop: 16, borderRadius: 12, padding: 12, flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: C.mintSoft },
+  noticeIcon: { width: 30, height: 30, borderRadius: 9, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(56,199,160,0.15)" },
+  noticeText: { flex: 1, color: C.muted, fontSize: 11, lineHeight: 16 },
+  bold: { color: C.mint, fontWeight: "800" },
+  errorBox: { marginTop: 12, borderRadius: 10, padding: 11, flexDirection: "row", gap: 8, alignItems: "center", backgroundColor: "rgba(211,94,99,0.14)" },
+  errorText: { flex: 1, color: "#F1A6A7", fontSize: 11, lineHeight: 16 },
+  button: { minHeight: 52, marginTop: 19, borderRadius: 12, backgroundColor: C.lime, flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 10 },
+  buttonDisabled: { opacity: 0.65 },
+  buttonText: { color: "#FFFFFF", fontSize: 14, fontWeight: "800" },
+  pressed: { opacity: 0.82 },
+  divider: { flexDirection: "row", alignItems: "center", gap: 9, marginVertical: 24 },
+  line: { height: 1, flex: 1, backgroundColor: C.line },
+  dividerText: { color: C.muted, fontSize: 8, fontWeight: "800", letterSpacing: 0.5 },
+  status: { flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "center" },
+  statusDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: C.mint },
+  statusText: { color: C.muted, fontSize: 10 },
+  register: { flexDirection: "row", justifyContent: "center", marginTop: 29 },
+  muted: { color: C.muted, fontSize: 11 },
 });
