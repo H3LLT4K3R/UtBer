@@ -6,7 +6,7 @@ ARG EXPO_PUBLIC_API_URL=""
 ENV EXPO_PUBLIC_API_URL=${EXPO_PUBLIC_API_URL}
 
 COPY package*.json ./
-RUN npm ci
+RUN npm install
 
 COPY . .
 RUN npx expo export --platform web

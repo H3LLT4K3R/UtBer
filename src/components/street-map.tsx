@@ -38,6 +38,6 @@ export function StreetMap({ data, onDestination, onSelectUnit }: {
     onLoadEnd={() => webRef.current?.injectJavaScript(`window.utberUpdate&&window.utberUpdate(${JSON.stringify(dataRef.current).replace(/</g, "\\u003c")});true;`)}
     setSupportMultipleWindows={false}
     allowsInlineMediaPlayback
-    style={{ flex: 1, backgroundColor: "#F2F7F5" }}
+    style={{ flex: 1, backgroundColor: "#F8F7F6" }}
   />;
 }

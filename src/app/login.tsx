@@ -41,13 +41,13 @@ export default function LoginScreen() {
     <SafeAreaView style={styles.safe}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
-          <View style={styles.logo}><Ionicons name="navigate" size={23} color="#FFFFFF" /></View>
-          <View style={styles.brandBlock}><Text style={styles.brand}>utber</Text><Text style={styles.brandSub}>MOVILIDAD URBANA</Text></View>
+          <View style={styles.logo}><Ionicons name="bus" size={22} color="#FFFFFF" /></View>
+          <View style={styles.brandBlock}><Text style={styles.brand}>utber</Text><Text style={styles.brandSub}>MOVILIDAD UNIVERSITARIA · UTTECAM</Text></View>
         </View>
         <View style={styles.rule} />
-        <Text style={styles.kicker}>RED DE TRANSPORTE LOCAL</Text>
-        <Text style={styles.title}>Tu ciudad, más cerca.</Text>
-        <Text style={styles.subtitle}>Consulta rutas, paradas y unidades en tiempo real.</Text>
+        <Text style={styles.kicker}>UNIVERSIDAD TECNOLÓGICA DE TECAMACHALCO</Text>
+        <Text style={styles.title}>Tu campus, más cerca.</Text>
+        <Text style={styles.subtitle}>Consulta rutas de combis, puntos de abordaje y unidades en tiempo real.</Text>
 
         <View style={styles.rolePanel}>
           <Text style={styles.label}>ENTRAR COMO</Text>
@@ -94,34 +94,34 @@ function Field({ children, icon }: { children: React.ReactNode; icon: keyof type
 
 const styles = StyleSheet.create({
   safe: { flex: 1, width: "100%", backgroundColor: C.canvas },
-  content: { flexGrow: 1, width: "100%", maxWidth: 540, alignSelf: "center", paddingHorizontal: 24, paddingVertical: 26 },
+  content: { flexGrow: 1, width: "100%", maxWidth: 460, alignSelf: "center", paddingHorizontal: 24, paddingVertical: 28 },
   header: { flexDirection: "row", alignItems: "center", gap: 12 },
-  logo: { width: 45, height: 45, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: C.lime },
+  logo: { width: 44, height: 44, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: C.mintDark },
   brandBlock: { gap: 1 },
-  brand: { color: C.ink, fontSize: 25, fontWeight: "800", letterSpacing: -1 },
-  brandSub: { color: C.muted, fontSize: 9, fontWeight: "700", letterSpacing: 1.3 },
-  rule: { height: 1, backgroundColor: C.line, marginTop: 23, marginBottom: 28 },
-  kicker: { color: C.mint, fontSize: 10, fontWeight: "800", letterSpacing: 1.4 },
-  title: { color: C.ink, fontSize: 32, fontWeight: "800", letterSpacing: -1.1, marginTop: 8 },
+  brand: { color: C.ink, fontSize: 24, fontWeight: "900", letterSpacing: -0.8 },
+  brandSub: { color: C.muted, fontSize: 9, fontWeight: "700", letterSpacing: 1.1 },
+  rule: { height: 1, backgroundColor: C.line, marginTop: 20, marginBottom: 24 },
+  kicker: { color: C.mintDark, fontSize: 10, fontWeight: "800", letterSpacing: 1.2 },
+  title: { color: C.ink, fontSize: 30, fontWeight: "900", letterSpacing: -0.9, marginTop: 6 },
   subtitle: { color: C.muted, fontSize: 14, lineHeight: 20, marginTop: 6 },
-  rolePanel: { marginTop: 28 },
+  rolePanel: { marginTop: 24 },
   label: { color: C.muted, fontSize: 10, fontWeight: "800", letterSpacing: 0.9, marginBottom: 8 },
-  roles: { flexDirection: "row", gap: 7, padding: 4, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, borderRadius: 14 },
-  role: { flex: 1, minHeight: 39, borderRadius: 10, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
-  roleActive: { backgroundColor: C.lime },
-  roleText: { color: C.muted, fontSize: 11, fontWeight: "700" },
+  roles: { flexDirection: "row", gap: 7, padding: 4, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, borderRadius: 12 },
+  role: { flex: 1, minHeight: 40, borderRadius: 9, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
+  roleActive: { backgroundColor: C.mintDark },
+  roleText: { color: C.muted, fontSize: 12, fontWeight: "700" },
   roleTextActive: { color: "#FFFFFF" },
-  labelRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 19 },
-  link: { color: C.mint, fontSize: 11, fontWeight: "800" },
+  labelRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 18 },
+  link: { color: C.mintDark, fontSize: 12, fontWeight: "800" },
   field: { minHeight: 50, borderRadius: 12, borderWidth: 1, borderColor: C.line, backgroundColor: C.card, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 10 },
-  input: { flex: 1, minHeight: 48, color: C.ink, fontSize: 13 },
-  notice: { marginTop: 16, borderRadius: 12, padding: 12, flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: C.mintSoft },
-  noticeIcon: { width: 30, height: 30, borderRadius: 9, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(56,199,160,0.15)" },
-  noticeText: { flex: 1, color: C.muted, fontSize: 11, lineHeight: 16 },
+  input: { flex: 1, minHeight: 48, color: C.ink, fontSize: 14 },
+  notice: { marginTop: 16, borderRadius: 12, padding: 12, flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: C.mintSoft, borderWidth: 1, borderColor: C.line },
+  noticeIcon: { width: 30, height: 30, borderRadius: 9, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(36,118,83,0.12)" },
+  noticeText: { flex: 1, color: C.muted, fontSize: 12, lineHeight: 16 },
   bold: { color: C.mint, fontWeight: "800" },
-  errorBox: { marginTop: 12, borderRadius: 10, padding: 11, flexDirection: "row", gap: 8, alignItems: "center", backgroundColor: "rgba(211,94,99,0.14)" },
-  errorText: { flex: 1, color: "#F1A6A7", fontSize: 11, lineHeight: 16 },
-  button: { minHeight: 52, marginTop: 19, borderRadius: 12, backgroundColor: C.lime, flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 10 },
+  errorBox: { marginTop: 12, borderRadius: 10, padding: 11, flexDirection: "row", gap: 8, alignItems: "center", backgroundColor: "#FDECEC", borderWidth: 1, borderColor: "#F5C2C0" },
+  errorText: { flex: 1, color: C.danger, fontSize: 12, lineHeight: 17, fontWeight: "600" },
+  button: { minHeight: 50, marginTop: 18, borderRadius: 12, backgroundColor: C.mintDark, flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 10 },
   buttonDisabled: { opacity: 0.65 },
   buttonText: { color: "#FFFFFF", fontSize: 14, fontWeight: "800" },
   pressed: { opacity: 0.82 },

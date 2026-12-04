@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Location from "expo-location";
 import { router } from "expo-router";
 import React from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 import { AppScaffold, C, Card, LabelPill, PageHeading, RouteMark, TopBar } from "@/components/utber-ui";
 import { routes, useTransit } from "@/services/transit-context";
 
@@ -12,6 +12,8 @@ export default function DriverScreen() {
   const { units, trip, gpsSharing, serverConnected, selectedRouteNumber, startTrip, finishTrip, setSelectedRouteNumber, signOut } = useTransit();
   const [routeNumber, setRouteNumber] = React.useState(trip?.routeNumber ?? selectedRouteNumber);
   const [unitId, setUnitId] = React.useState<string | null>(null);
+  const [customUnitMode, setCustomUnitMode] = React.useState(false);
+  const [customUnitLabel, setCustomUnitLabel] = React.useState("");
   const [starting, setStarting] = React.useState(false);
   const [message, setMessage] = React.useState("");
   const [elapsed, setElapsed] = React.useState(0);
@@ -31,6 +33,10 @@ export default function DriverScreen() {
   }, [trip?.startedAt]);
 
   const start = async () => {
+    if (customUnitMode && !customUnitLabel.trim()) {
+      setMessage("Escribe el número o la placa de tu unidad para continuar.");
+      return;
+    }
     setStarting(true);
     setMessage("");
     let point: { latitude: number; longitude: number } | undefined;
@@ -47,7 +53,8 @@ export default function DriverScreen() {
     } catch {
       setMessage("No pudimos leer el GPS. Inicia en modo de muestra o revisa los permisos de ubicación.");
     }
-    startTrip(route.number, selectedUnit?.label ?? `${route.number}-01`, point, canShareGps);
+    const unitLabel = customUnitMode && customUnitLabel.trim() ? customUnitLabel.trim() : selectedUnit?.label ?? `${route.number}-01`;
+    startTrip(route.number, unitLabel, point, canShareGps);
     setSelectedRouteNumber(route.number);
     setStarting(false);
   };
@@ -65,7 +72,7 @@ export default function DriverScreen() {
       <View style={styles.driverBanner}>
         <View style={styles.driverAvatar}><Ionicons name="car-sport" size={23} color="#FFFFFF" /></View>
         <View style={{ flex: 1 }}><Text style={styles.bannerEyebrow}>HOLA, CONDUCTOR</Text><Text style={styles.bannerTitle}>Tu turno, más sencillo.</Text></View>
-        <LabelPill color={active ? C.mintDark : C.muted} soft={active ? C.mintSoft : C.canvas}>{active ? "EN RUTA" : "EN PAUSA"}</LabelPill>
+        <LabelPill color={active ? "#FFFFFF" : "#F5EEEE"} soft={active ? C.mint : "rgba(255,255,255,0.16)"}>{active ? "EN RUTA" : "EN PAUSA"}</LabelPill>
       </View>
 
       <PageHeading eyebrow="Herramientas para conducir" title={active ? "Recorrido activo" : "Inicia tu recorrido"} description="Comparte tu ubicación con pasajeros mientras sigues tu ruta." />
@@ -81,13 +88,25 @@ export default function DriverScreen() {
         <Card style={styles.setupCard}>
           <View style={styles.setupIntro}><View style={styles.setupIcon}><Ionicons name="navigate" size={18} color="#FFFFFF" /></View><View style={{ flex: 1 }}><Text style={styles.setupTitle}>Tu ruta de hoy</Text><Text style={styles.setupSub}>Elige ruta y unidad antes de salir.</Text></View><Text style={styles.setupStep}>1 / 2</Text></View>
           <Text style={styles.fieldLabel}>RUTA</Text>
-          <View style={styles.routeChoices}>{routes.map((item) => <Pressable key={item.number} onPress={() => { setRouteNumber(item.number); setUnitId(null); }} style={[styles.routeChoice, routeNumber === item.number && { borderColor: item.color, backgroundColor: `${item.color}12` }]}><RouteMark number={item.number} color={item.color} size={34} /><Text style={styles.routeChoiceName}>{item.name}</Text>{routeNumber === item.number ? <Ionicons name="checkmark-circle" size={16} color={item.color} /> : null}</Pressable>)}</View>
+          <View style={styles.routeChoices}>{routes.map((item) => <Pressable key={item.number} onPress={() => { setRouteNumber(item.number); setUnitId(null); }} style={[styles.routeChoice, routeNumber === item.number && { borderColor: C.mintDark, backgroundColor: C.mintSoft }]}><RouteMark number={item.number} color={item.color} size={34} /><Text style={styles.routeChoiceName}>{item.name}</Text>{routeNumber === item.number ? <Ionicons name="checkmark-circle" size={18} color={C.mintDark} /> : null}</Pressable>)}</View>
 
           <View style={styles.vehicleHeading}><Text style={styles.fieldLabel}>UNIDAD</Text><Text style={styles.vehicleOptional}>Se puede cambiar luego</Text></View>
-          <View style={styles.vehicleChoices}>{routeUnits.map((unit) => <Pressable key={unit.id} onPress={() => setUnitId(unit.id)} style={[styles.vehicleChoice, selectedUnit?.id === unit.id && styles.vehicleChoiceActive]}><Ionicons name="bus" size={16} color={selectedUnit?.id === unit.id ? C.mintDark : C.muted} /><Text style={[styles.vehicleLabel, selectedUnit?.id === unit.id && styles.vehicleLabelActive]}>{unit.label}</Text></Pressable>)}<Pressable onPress={() => setUnitId(null)} style={[styles.vehicleChoice, !selectedUnit && styles.vehicleChoiceActive]}><Ionicons name="add-circle-outline" size={16} color={C.muted} /><Text style={styles.vehicleLabel}>Otra</Text></Pressable></View>
+          <View style={styles.vehicleChoices}>{routeUnits.map((unit) => <Pressable key={unit.id} onPress={() => { setUnitId(unit.id); setCustomUnitMode(false); }} style={[styles.vehicleChoice, !customUnitMode && selectedUnit?.id === unit.id && styles.vehicleChoiceActive]}><Ionicons name="bus" size={16} color={!customUnitMode && selectedUnit?.id === unit.id ? C.mintDark : C.muted} /><Text style={[styles.vehicleLabel, !customUnitMode && selectedUnit?.id === unit.id && styles.vehicleLabelActive]}>{unit.label}</Text></Pressable>)}<Pressable onPress={() => { setCustomUnitMode(true); setUnitId(null); }} style={[styles.vehicleChoice, customUnitMode && styles.vehicleChoiceActive]}><Ionicons name="add-circle-outline" size={16} color={customUnitMode ? C.mintDark : C.muted} /><Text style={[styles.vehicleLabel, customUnitMode && styles.vehicleLabelActive]}>Otra</Text></Pressable></View>
+          {customUnitMode ? (
+            <TextInput
+              value={customUnitLabel}
+              onChangeText={setCustomUnitLabel}
+              placeholder="Escribe el número o placa de tu unidad (ej. U-18)"
+              placeholderTextColor={C.muted}
+              style={styles.customUnitInput}
+              maxLength={14}
+              autoCapitalize="characters"
+              accessibilityLabel="Número o placa de la unidad"
+            />
+          ) : null}
 
           <View style={styles.checklist}><View style={styles.checkRow}><Ionicons name="checkmark-circle" size={16} color={C.mintDark} /><Text style={styles.checkText}>Sin distracciones: comparte GPS automáticamente</Text></View><View style={styles.checkRow}><Ionicons name="checkmark-circle" size={16} color={C.mintDark} /><Text style={styles.checkText}>Los pasajeros ven ruta, próxima parada y llegada</Text></View></View>
-          <Pressable onPress={start} disabled={starting} style={({ pressed }) => [styles.startButton, pressed && styles.pressed]}>{starting ? <ActivityIndicator color="#FFFFFF" /> : <><Ionicons name="play" size={16} color="#FFFFFF" /><Text style={styles.startButtonText}>Iniciar recorrido</Text></>}</Pressable>
+          <Pressable onPress={start} disabled={starting || (customUnitMode && !customUnitLabel.trim())} style={({ pressed }) => [styles.startButton, (starting || (customUnitMode && !customUnitLabel.trim())) && styles.startDisabled, pressed && styles.pressed]}>{starting ? <ActivityIndicator color="#FFFFFF" /> : <><Ionicons name="play" size={16} color="#FFFFFF" /><Text style={styles.startButtonText}>Iniciar recorrido</Text></>}</Pressable>
           <Text style={styles.gpsHint}>Al iniciar, solicita permiso GPS. La app no transmite datos cuando el recorrido está detenido.</Text>
         </Card>
       )}
@@ -110,7 +129,7 @@ export default function DriverScreen() {
       </View>
 
       <View style={styles.safety}><View style={styles.safetyIcon}><Ionicons name="shield-checkmark" size={18} color="#FFFFFF" /></View><View style={{ flex: 1 }}><Text style={styles.safetyTitle}>Primero la seguridad</Text><Text style={styles.safetyBody}>Configura tu unidad antes de manejar. UtBer no requiere que toques el teléfono durante el recorrido.</Text></View></View>
-      <Pressable onPress={() => { signOut(); router.replace("/login"); }} style={styles.logout}><Ionicons name="log-out-outline" size={17} color={C.coral} /><Text style={styles.logoutText}>Cerrar sesiÃ³n</Text></Pressable>
+      <Pressable onPress={() => { signOut(); router.replace("/login"); }} style={styles.logout}><Ionicons name="log-out-outline" size={17} color={C.mintDark} /><Text style={styles.logoutText}>Cerrar sesión</Text></Pressable>
     </AppScaffold>
   );
 }
@@ -155,6 +174,7 @@ const styles = StyleSheet.create({
   checkRow: { flexDirection: "row", gap: 7, alignItems: "center" },
   checkText: { color: C.muted, fontSize: 9 },
   startButton: { minHeight: 48, borderRadius: 15, backgroundColor: C.lime, flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 8, marginTop: 13 },
+  startDisabled: { opacity: 0.5 },
   startButtonText: { color: "#FFFFFF", fontSize: 12, fontWeight: "900" },
   gpsHint: { color: C.muted, fontSize: 8, lineHeight: 12, textAlign: "center", marginTop: 9 },
   pressed: { opacity: 0.8 },
@@ -190,10 +210,10 @@ const styles = StyleSheet.create({
   statIcon: { width: 30, height: 30, borderRadius: 10, backgroundColor: C.mintSoft, alignItems: "center", justifyContent: "center" },
   statValue: { color: C.ink, fontSize: 16, fontWeight: "900", marginTop: 11 },
   statLabel: { color: C.muted, fontSize: 7, fontWeight: "900", letterSpacing: 0.5, marginTop: 3 },
-  safety: { flexDirection: "row", alignItems: "center", gap: 10, padding: 13, backgroundColor: "#211A2A", borderRadius: 16, marginTop: 17 },
-  safetyIcon: { height: 35, width: 35, borderRadius: 12, backgroundColor: C.lime, alignItems: "center", justifyContent: "center" },
-  safetyTitle: { color: C.ink, fontSize: 10, fontWeight: "900" },
-  safetyBody: { color: C.muted, fontSize: 9, lineHeight: 13, marginTop: 3 },
-  logout: { minHeight: 45, marginTop: 18, borderRadius: 12, borderWidth: 1, borderColor: "rgba(255,110,134,0.35)", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
+  safety: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14, backgroundColor: C.mintSoft, borderWidth: 1, borderColor: C.line, borderRadius: 12, marginTop: 16 },
+  safetyIcon: { height: 36, width: 36, borderRadius: 10, backgroundColor: C.mintDark, alignItems: "center", justifyContent: "center" },
+  safetyTitle: { color: C.ink, fontSize: 13, fontWeight: "800" },
+  safetyBody: { color: C.muted, fontSize: 12, lineHeight: 17, marginTop: 2 },
+  logout: { minHeight: 45, marginTop: 18, borderRadius: 12, borderWidth: 1, borderColor: C.line, backgroundColor: C.card, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
   logoutText: { color: C.coral, fontSize: 11, fontWeight: "800" },
 });
