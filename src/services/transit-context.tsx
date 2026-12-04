@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useMemo, useRef, useState } from "react";
 import * as Location from "expo-location";
-import { getSession, getTransitSnapshot, login as apiLogin, registerAccount, sendTransitUpdate } from "@/services/api";
+import { createDriverAccount as apiCreateDriverAccount, getSession, getTransitSnapshot, login as apiLogin, registerAccount, sendTransitUpdate, updateDriverAccount as apiUpdateDriverAccount } from "@/services/api";
 import type { AuthRole, AuthUser } from "@/services/api";
 
 export type TransitRoute = {
@@ -45,6 +45,7 @@ export type TransitNotice = {
 export type TransitDriver = {
   id: string;
   name: string;
+  email?: string;
   routeNumber: string;
   active: boolean;
 };
@@ -114,8 +115,10 @@ type TransitContextValue = {
   addUnit: (routeNumber: string) => void;
   removeUnit: (unitId: string) => void;
   toggleUnit: (unitId: string) => void;
+  updateUnit: (unitId: string, input: { label: string; routeNumber: string; occupancy: TransitUnit["occupancy"] }) => Promise<void>;
   toggleRoute: (routeNumber: string) => void;
-  addDriver: (name: string, routeNumber: string) => void;
+  createDriverAccount: (input: { name: string; email: string; password: string; routeNumber: string }) => Promise<void>;
+  updateDriverAccount: (id: string, input: { name: string; email: string; routeNumber: string }) => Promise<void>;
   removeDriver: (driverId: string) => void;
   toggleDriver: (driverId: string) => void;
 };
@@ -361,16 +364,25 @@ export function TransitProvider({ children }: { children: React.ReactNode }) {
       setUnits((current) => current.map((item) => item.id === unitId ? { ...item, active } : item));
       void sendTransitUpdate(`/api/admin/units/${encodeURIComponent(unitId)}`, "PATCH", { active });
     },
+    updateUnit: async (unitId, input) => {
+      const saved = await sendTransitUpdate(`/api/admin/units/${encodeURIComponent(unitId)}`, "PATCH", input);
+      if (!saved) throw new Error("No se pudo guardar la unidad. Revisa la conexión e intenta de nuevo.");
+      setUnits((current) => current.map((unit) => unit.id === unitId ? { ...unit, ...input } : unit));
+    },
     toggleRoute: (routeNumber) => {
       const active = !enabledRoutes.includes(routeNumber);
       setEnabledRoutes((current) => active ? [...current, routeNumber] : current.filter((number) => number !== routeNumber));
       void sendTransitUpdate(`/api/admin/routes/${encodeURIComponent(routeNumber)}`, "PATCH", { active });
     },
-    addDriver: (name, routeNumber) => {
-      const driver = { id: `driver-${Date.now()}`, name, routeNumber, active: false };
-      setDrivers((current) => [...current, driver]);
-      void sendTransitUpdate("/api/admin/drivers", "POST", driver);
-      addNotice("Conductor agregado", `${name} quedó en el registro de demostración.`);
+    createDriverAccount: async (input) => {
+      const result = await apiCreateDriverAccount(input);
+      setDrivers((current) => [...current.filter((item) => item.id !== result.driver.id), result.driver]);
+      addNotice("Cuenta de chofer creada", `${input.name} ya puede iniciar sesión con su correo.`);
+    },
+    updateDriverAccount: async (id, input) => {
+      const result = await apiUpdateDriverAccount(id, input);
+      setDrivers((current) => current.map((item) => item.id === id ? result.driver : item));
+      addNotice("Cuenta de chofer actualizada", `Se guardaron los cambios de ${input.name}.`);
     },
     removeDriver: (driverId) => {
       setDrivers((current) => current.filter((driver) => driver.id !== driverId));

@@ -288,3 +288,17 @@ export async function registerAccount(input: {
     body: JSON.stringify(input),
   });
 }
+
+export async function createDriverAccount(input: { name: string; email: string; password: string; routeNumber: string }) {
+  return request<{ user: AuthUser; driver: TransitSnapshot["drivers"][number] }>("/api/admin/driver-accounts", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function updateDriverAccount(id: string, input: { name: string; email: string; routeNumber: string }) {
+  return request<{ driver: TransitSnapshot["drivers"][number] }>(`/api/admin/driver-accounts/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+}

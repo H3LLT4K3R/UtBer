@@ -689,6 +689,36 @@ const server = http.createServer(async (request, response) => {
     const adminPath = path.startsWith("/api/admin/");
     if (adminPath && !(await requireSession(request, response, "admin"))) return;
 
+    if (request.method === "POST" && path === "/api/admin/driver-accounts") {
+      const body = await readBody(request);
+      const name = String(body.name || "").trim();
+      const email = String(body.email || "").trim().toLowerCase();
+      const password = String(body.password || "");
+      const routeNumber = String(body.routeNumber || "");
+      if (name.length < 3 || !email.includes("@") || !meetsPasswordPolicy(password)) {
+        return sendJson(response, 400, { message: "Revisa el nombre, el correo y los requisitos de la contraseña." });
+      }
+      const existing = await getAccountByEmail(email);
+      if (existing) return sendJson(response, 409, { message: "Ya existe una cuenta con ese correo." });
+      const routeRows = await sbRequest("routes", {
+        query: `select=number&number=eq.${encodeURIComponent(routeNumber)}&limit=1`,
+      });
+      if (!routeRows.length) return sendJson(response, 400, { message: "Selecciona una ruta válida." });
+      const insertedAccounts = await sbRequest("accounts", {
+        method: "POST",
+        prefer: "return=representation",
+        body: { name, email, password_hash: password, role: "driver" },
+      });
+      const account = insertedAccounts[0];
+      const insertedDrivers = await sbRequest("drivers", {
+        method: "POST",
+        prefer: "return=representation",
+        body: { id: account.id, account_id: account.id, name, email, route_number: routeNumber, active: false },
+      });
+      sendJson(response, 201, { user: publicUser(account), driver: mapDriver(insertedDrivers[0]) });
+      return;
+    }
+
     const unitPath = path.match(/^\/api\/admin\/units\/([^/]+)$/);
     if (unitPath && request.method === "PATCH") {
       const unit = await findUnit(decodeURIComponent(unitPath[1]));
@@ -697,6 +727,12 @@ const server = http.createServer(async (request, response) => {
       const patch = {};
       if (typeof body.active === "boolean") patch.active = body.active;
       if (["Baja", "Media", "Alta"].includes(body.occupancy)) patch.occupancy = body.occupancy;
+      if (typeof body.label === "string" && body.label.trim()) patch.label = body.label.trim();
+      if (typeof body.routeNumber === "string") {
+        const routeRows = await sbRequest("routes", { query: `select=number&number=eq.${encodeURIComponent(body.routeNumber)}&limit=1` });
+        if (!routeRows.length) return sendJson(response, 400, { message: "Selecciona una ruta válida." });
+        patch.route_number = body.routeNumber;
+      }
       const updated = Object.keys(patch).length
         ? await sbRequest("units", {
             method: "PATCH",
@@ -760,6 +796,38 @@ const server = http.createServer(async (request, response) => {
     }
 
     const driverPath = path.match(/^\/api\/admin\/drivers\/([^/]+)$/);
+    const driverAccountPath = path.match(/^\/api\/admin\/driver-accounts\/([^/]+)$/);
+    if (driverAccountPath && request.method === "PATCH") {
+      const driverId = decodeURIComponent(driverAccountPath[1]);
+      const body = await readBody(request);
+      const name = String(body.name || "").trim();
+      const email = String(body.email || "").trim().toLowerCase();
+      const routeNumber = String(body.routeNumber || "");
+      if (name.length < 3 || !email.includes("@")) {
+        return sendJson(response, 400, { message: "Escribe un nombre y un correo válidos." });
+      }
+      const [existingDriver, routeRows] = await Promise.all([
+        sbRequest("drivers", { query: `select=id&account_id=eq.${encodeURIComponent(driverId)}&limit=1` }),
+        sbRequest("routes", { query: `select=number&number=eq.${encodeURIComponent(routeNumber)}&limit=1` }),
+      ]);
+      if (!existingDriver.length) return sendJson(response, 404, { message: "No encontramos la cuenta de chofer." });
+      if (!routeRows.length) return sendJson(response, 400, { message: "Selecciona una ruta válida." });
+      const emailOwner = await getAccountByEmail(email);
+      if (emailOwner && emailOwner.id !== driverId) return sendJson(response, 409, { message: "Ese correo ya pertenece a otra cuenta." });
+      await sbRequest("accounts", {
+        method: "PATCH",
+        query: `id=eq.${encodeURIComponent(driverId)}`,
+        body: { name, email },
+      });
+      const updated = await sbRequest("drivers", {
+        method: "PATCH",
+        query: `account_id=eq.${encodeURIComponent(driverId)}`,
+        prefer: "return=representation",
+        body: { name, email, route_number: routeNumber },
+      });
+      sendJson(response, 200, { driver: mapDriver(updated[0]) });
+      return;
+    }
     if (driverPath && request.method === "PATCH") {
       const driverId = decodeURIComponent(driverPath[1]);
       const body = await readBody(request);
@@ -827,7 +895,7 @@ const server = http.createServer(async (request, response) => {
       const name = String(body.name || "").trim();
       const email = String(body.email || "").trim().toLowerCase();
       const password = String(body.password || "");
-      const role = body.role === "driver" ? "driver" : "user";
+      const role = "user";
       if (name.length < 3 || !email.includes("@") || !meetsPasswordPolicy(password)) {
         sendJson(response, 400, { message: "La contraseña debe tener 8 caracteres, una minúscula, una mayúscula, un número y un símbolo." });
         return;

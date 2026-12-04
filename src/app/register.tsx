@@ -8,7 +8,6 @@ import { useTransit } from "@/services/transit-context";
 
 export default function RegisterScreen() {
   const { register } = useTransit();
-  const [role, setRole] = React.useState<"user" | "driver">("user");
   const [name, setName] = React.useState("");
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
@@ -34,7 +33,7 @@ export default function RegisterScreen() {
     setLoading(true);
     setError("");
     try {
-      const user = await register({ name: name.trim(), email: email.trim(), password, role });
+      const user = await register({ name: name.trim(), email: email.trim(), password, role: "user" });
       router.replace(user.role === "driver" ? "/driver" : "/");
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "No se pudo crear la cuenta.");
@@ -52,12 +51,6 @@ export default function RegisterScreen() {
         <Text style={styles.title}>Muévete a tu manera.</Text>
         <Text style={styles.subtitle}>Crea una cuenta para consultar rutas o compartir recorridos.</Text>
 
-        <Text style={styles.label}>QUIERO USAR UTBER COMO</Text>
-        <View style={styles.roles}>
-          <Pressable onPress={() => setRole("user")} style={[styles.role, role === "user" && styles.roleActive]}><Ionicons name="person-outline" size={17} color={role === "user" ? "#FFFFFF" : C.muted} /><Text style={[styles.roleTitle, role === "user" && styles.roleTitleActive]}>Pasajero</Text><Text style={[styles.roleDescription, role === "user" && styles.roleDescriptionActive]}>Consultar y planear viajes</Text></Pressable>
-          <Pressable onPress={() => setRole("driver")} style={[styles.role, role === "driver" && styles.roleActive]}><Ionicons name="bus-outline" size={17} color={role === "driver" ? "#FFFFFF" : C.muted} /><Text style={[styles.roleTitle, role === "driver" && styles.roleTitleActive]}>Conductor</Text><Text style={[styles.roleDescription, role === "driver" && styles.roleDescriptionActive]}>Compartir ubicación de ruta</Text></Pressable>
-        </View>
-
         <Text style={styles.label}>NOMBRE COMPLETO</Text>
         <Field icon="person-outline"><TextInput autoCapitalize="words" onChangeText={setName} placeholder="Ej. Ana Lucía Morales" placeholderTextColor={C.muted} style={styles.input} value={name} /></Field>
         <Text style={styles.label}>CORREO ELECTRÓNICO</Text>
@@ -70,7 +63,7 @@ export default function RegisterScreen() {
 
         <Pressable onPress={() => setAccepted((current) => !current)} style={styles.terms}><View style={[styles.checkbox, accepted && styles.checkboxActive]}>{accepted ? <Ionicons name="checkmark" size={13} color="#FFFFFF" /> : null}</View><Text style={styles.termsText}>Acepto los términos de uso y el aviso de privacidad de UtBer.</Text></Pressable>
         {error ? <View style={styles.errorBox}><Ionicons name="alert-circle-outline" size={17} color={C.danger} /><Text style={styles.errorText}>{error}</Text></View> : null}
-        <View style={styles.notice}><Ionicons color={C.mint} name={role === "driver" ? "navigate-outline" : "map-outline"} size={18} /><Text style={styles.noticeText}>{role === "driver" ? "Podrás compartir tu recorrido y actualizar la ocupación de tu unidad." : "Tendrás acceso a rutas, paradas, destinos y avisos de la red."}</Text></View>
+        <View style={styles.notice}><Ionicons color={C.mint} name="map-outline" size={18} /><Text style={styles.noticeText}>Tendrás acceso a rutas, paradas, destinos y avisos de la red. Las cuentas de chofer las crea la administración.</Text></View>
         <Pressable onPress={() => { void submit(); }} disabled={loading} style={({ pressed }) => [styles.button, loading && styles.buttonDisabled, pressed && styles.pressed]}>{loading ? <ActivityIndicator color="#FFFFFF" /> : <><Text style={styles.buttonText}>Crear mi cuenta</Text><Ionicons name="arrow-forward" size={18} color="#FFFFFF" /></>}</Pressable>
         <View style={styles.login}><Text style={styles.muted}>¿Ya tienes cuenta?</Text><Pressable onPress={() => router.replace("/login")}><Text style={styles.link}> Iniciar sesión</Text></Pressable></View>
       </ScrollView>
